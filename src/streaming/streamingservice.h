@@ -63,6 +63,9 @@ class StreamingService : public QObject {
   virtual bool enable_refresh_button() const { return true; }
   virtual bool show_search_album_quality() const { return false; }
   virtual bool show_search_album_edition() const { return false; }
+  // Services which can download songs into the local collection, the search view shows a download action for them.
+  virtual bool can_download() const { return false; }
+  virtual void DownloadSongs(const SongList &songs) { Q_UNUSED(songs); }
 
   virtual SharedPtr<CollectionBackend> artists_collection_backend() { return nullptr; }
   virtual SharedPtr<CollectionBackend> albums_collection_backend() { return nullptr; }

@@ -346,6 +346,11 @@ bool StreamingSearchView::ResultsContextMenuEvent(QContextMenuEvent *e) {
       context_menu_->addSeparator();
     }
 
+    if (service_->can_download()) {
+      context_actions_ << context_menu_->addAction(IconLoader::Load(u"download"_s), tr("Download to collection"), this, &StreamingSearchView::DownloadSelected);
+      context_menu_->addSeparator();
+    }
+
     search_for_this_ = context_menu_->addAction(IconLoader::Load(u"search"_s), tr("Search for this"), this, &StreamingSearchView::SearchForThis);
 
     context_menu_->addSeparator();
@@ -797,6 +802,15 @@ void StreamingSearchView::SetSearchType(const StreamingService::SearchType type)
   s.endGroup();
 
   TextEdited(ui_->search->text());
+
+}
+
+void StreamingSearchView::DownloadSelected() {
+
+  const SongList songs = SelectedSongs();
+  if (songs.isEmpty()) return;
+
+  service_->DownloadSongs(songs);
 
 }
 

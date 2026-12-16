@@ -137,7 +137,8 @@ SongLoader::SongLoader(const SharedPtr<UrlHandlers> url_handlers,
                    << u"tidal"_s
                    << u"spotify"_s
                    << u"qobuz"_s
-                   << u"jellyfin"_s;
+                   << u"jellyfin"_s
+                   << u"ytmusic"_s;
   }
 
   timeout_timer_->setSingleShot(true);

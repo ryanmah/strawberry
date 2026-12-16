@@ -197,6 +197,10 @@
 #ifdef HAVE_JELLYFIN
 #  include "constants/jellyfinsettings.h"
 #endif
+#ifdef HAVE_YOUTUBEMUSIC
+#  include "youtubemusic/youtubemusicservice.h"
+#  include "constants/youtubemusicsettings.h"
+#endif
 
 #include "streaming/streamingservices.h"
 #include "credentialsmanager/credentialsmanager.h"
@@ -1280,6 +1284,9 @@ void MainWindow::ReloadAllSettings() {
       favorites_view->ReloadSettings();
       favorites_view->search_view()->ReloadSettings();
     }
+    else if (StreamingSearchView *search_view = qobject_cast<StreamingSearchView*>(streaming_view)) {
+      search_view->ReloadSettings();
+    }
   }
 #ifdef HAVE_DISCORD_RPC
   discord_rich_presence_->ReloadSettings();
@@ -1328,6 +1335,12 @@ QList<MainWindow::StreamingServiceTab> MainWindow::StreamingServiceTabs() const 
   s.endGroup();
 #endif
 
+#ifdef HAVE_YOUTUBEMUSIC
+  s.beginGroup(YouTubeMusicSettings::kSettingsGroup);
+  tabs << StreamingServiceTab{Song::Source::YouTubeMusic, QLatin1String(YouTubeMusicSettings::kSettingsGroup), s.value(YouTubeMusicSettings::kEnabled, YouTubeMusicSettings::kDefaultEnabled).toBool(), u"youtubemusic"_s, u"youtubemusic"_s, tr("YouTube Music"), StreamingViewType::Search};
+  s.endGroup();
+#endif
+
   return tabs;
 
 }
@@ -1366,6 +1379,11 @@ void MainWindow::AddStreamingService(const StreamingServiceTab &tab, const bool 
   if (tab.source == Song::Source::Jellyfin) {
     QObject::connect(&*service, &StreamingService::ShowErrorDialog, this, &MainWindow::ShowErrorDialog);
   }
+#ifdef HAVE_YOUTUBEMUSIC
+  if (YouTubeMusicService *youtubemusic_service = qobject_cast<YouTubeMusicService*>(&*service)) {
+    QObject::connect(youtubemusic_service, &YouTubeMusicService::DownloadError, this, &MainWindow::ShowErrorDialog);
+  }
+#endif
 
   app_->streaming_services()->AddService(service);
 
@@ -1387,6 +1405,14 @@ void MainWindow::AddStreamingService(const StreamingServiceTab &tab, const bool 
       QObject::connect(favorites_view->search_view(), &StreamingSearchView::OpenSettingsDialog, this, &MainWindow::OpenServiceSettingsDialog);
       QObject::connect(favorites_view->search_view(), &StreamingSearchView::AddToPlaylist, this, &MainWindow::AddToPlaylist);
       view = favorites_view;
+      break;
+    }
+    case StreamingViewType::Search:{
+      StreamingSearchView *search_view = new StreamingSearchView(this);
+      search_view->Init(service, app_->albumcover_loader());
+      QObject::connect(search_view, &StreamingSearchView::OpenSettingsDialog, this, &MainWindow::OpenServiceSettingsDialog);
+      QObject::connect(search_view, &StreamingSearchView::AddToPlaylist, this, &MainWindow::AddToPlaylist);
+      view = search_view;
       break;
     }
   }
@@ -3049,6 +3075,11 @@ void MainWindow::OpenServiceSettingsDialog(const Song::Source source) {
     case Song::Source::Jellyfin:
       settings_dialog_->OpenAtPage(SettingsDialog::Page::Jellyfin);
       break;
+#ifdef HAVE_YOUTUBEMUSIC
+    case Song::Source::YouTubeMusic:
+      settings_dialog_->OpenAtPage(SettingsDialog::Page::YouTubeMusic);
+      break;
+#endif
     default:
       break;
   }
@@ -3881,6 +3912,12 @@ void MainWindow::FocusSearchField() {
     else if (StreamingFavoritesView *favorites_view = qobject_cast<StreamingFavoritesView*>(streaming_view)) {
       if (!favorites_view->SearchFieldHasFocus()) {
         favorites_view->FocusSearchField();
+        return;
+      }
+    }
+    else if (StreamingSearchView *search_view = qobject_cast<StreamingSearchView*>(streaming_view)) {
+      if (!search_view->SearchFieldHasFocus()) {
+        search_view->FocusSearchField();
         return;
       }
     }

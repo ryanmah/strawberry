@@ -102,6 +102,7 @@ class SettingsDialog : public QDialog {
     Spotify,
     Plex,
     Jellyfin,
+    YouTubeMusic,
     Radio,
   };
 

@@ -308,6 +308,8 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   enum class StreamingViewType {
     Library,
     Favorites,
+    // Only the search view, for services without an account, like YouTube Music.
+    Search,
   };
 
   class StreamingServiceTab {

@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+      <file>youtubemusic_responses.json</file>
       <file>audio/strawberry.wav</file>
       <file>audio/strawberry.flac</file>
       <file>audio/strawberry.wv</file>

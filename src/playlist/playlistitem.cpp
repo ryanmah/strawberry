@@ -54,6 +54,7 @@ PlaylistItemPtr PlaylistItem::NewFromSource(const Song::Source source, const QUu
     case Song::Source::Spotify:
     case Song::Source::Qobuz:
     case Song::Source::Jellyfin:
+    case Song::Source::YouTubeMusic:
       return make_shared<StreamServicePlaylistItem>(source, uuid);
     case Song::Source::Stream:
     case Song::Source::RadioParadise:
@@ -82,6 +83,7 @@ PlaylistItemPtr PlaylistItem::NewFromSong(const Song &song, const bool signal) {
     case Song::Source::Spotify:
     case Song::Source::Qobuz:
     case Song::Source::Jellyfin:
+    case Song::Source::YouTubeMusic:
       return make_shared<StreamServicePlaylistItem>(song, signal);
     case Song::Source::Stream:
     case Song::Source::RadioParadise:

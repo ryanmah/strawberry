@@ -707,11 +707,11 @@ bool Song::is_metadata_good() const { return !d->url_.isEmpty() && !d->artist_.i
 bool Song::is_local_collection_song() const { return d->source_ == Source::Collection; }
 bool Song::is_linked_collection_song() const { return IsLinkedCollectionSource(d->source_); }
 bool Song::is_radio() const { return d->source_ == Source::Stream || d->source_ == Source::SomaFM || d->source_ == Source::RadioParadise || d->source_ == Source::RadioBrowser; }
-bool Song::is_stream_service() const { return d->source_ == Source::Subsonic || d->source_ == Source::Tidal || d->source_ == Source::Qobuz || d->source_ == Source::Spotify || d->source_ == Source::Plex || d->source_ == Source::Jellyfin; }
+bool Song::is_stream_service() const { return d->source_ == Source::Subsonic || d->source_ == Source::Tidal || d->source_ == Source::Qobuz || d->source_ == Source::Spotify || d->source_ == Source::Plex || d->source_ == Source::Jellyfin || d->source_ == Source::YouTubeMusic; }
 bool Song::is_stream() const { return is_radio() || is_stream_service(); }
 bool Song::is_cdda() const { return d->source_ == Source::CDDA; }
 bool Song::is_compilation() const { return (d->compilation_ || d->compilation_detected_ || d->compilation_on_) && !d->compilation_off_; }
-bool Song::stream_url_can_expire() const { return d->source_ == Source::Tidal || d->source_ == Source::Qobuz || d->source_ == Source::Jellyfin; }
+bool Song::stream_url_can_expire() const { return d->source_ == Source::Tidal || d->source_ == Source::Qobuz || d->source_ == Source::Jellyfin || d->source_ == Source::YouTubeMusic; }
 bool Song::is_module_music() const { return d->filetype_ == FileType::MOD || d->filetype_ == FileType::S3M || d->filetype_ == FileType::XM || d->filetype_ == FileType::IT; }
 bool Song::has_cue() const { return !d->cue_path_.isEmpty(); }
 
@@ -1190,6 +1190,7 @@ Song::Source Song::SourceFromURL(const QUrl &url) {
   if (url.scheme() == u"spotify"_s) return Source::Spotify;
   if (url.scheme() == u"qobuz"_s) return Source::Qobuz;
   if (url.scheme() == u"jellyfin"_s) return Source::Jellyfin;
+  if (url.scheme() == u"ytmusic"_s) return Source::YouTubeMusic;
   if (url.scheme() == u"http"_s || url.scheme() == u"https"_s || url.scheme() == u"rtsp"_s) {
     if (url.host().endsWith("tidal.com"_L1, Qt::CaseInsensitive)) { return Source::Tidal; }
     if (url.host().endsWith("spotify.com"_L1, Qt::CaseInsensitive)) { return Source::Spotify; }
@@ -1216,6 +1217,7 @@ QString Song::TextForSource(const Source source) {
     case Source::Spotify:       return u"spotify"_s;
     case Source::Qobuz:         return u"qobuz"_s;
     case Source::Jellyfin:      return u"jellyfin"_s;
+    case Source::YouTubeMusic:  return u"youtubemusic"_s;
     case Source::SomaFM:        return u"somafm"_s;
     case Source::RadioParadise: return u"radioparadise"_s;
     case Source::RadioBrowser:  return u"radiobrowser"_s;
@@ -1239,6 +1241,7 @@ QString Song::DescriptionForSource(const Source source) {
     case Source::Spotify:       return u"Spotify"_s;
     case Source::Qobuz:         return u"Qobuz"_s;
     case Source::Jellyfin:      return u"Jellyfin"_s;
+    case Source::YouTubeMusic:  return u"YouTube Music"_s;
     case Source::SomaFM:        return u"SomaFM"_s;
     case Source::RadioParadise: return u"Radio Paradise"_s;
     case Source::RadioBrowser:  return u"Radio Browser"_s;
@@ -1261,6 +1264,7 @@ Song::Source Song::SourceFromText(const QString &source) {
   if (source.compare("spotify"_L1, Qt::CaseInsensitive) == 0) return Source::Spotify;
   if (source.compare("qobuz"_L1, Qt::CaseInsensitive) == 0) return Source::Qobuz;
   if (source.compare("jellyfin"_L1, Qt::CaseInsensitive) == 0) return Source::Jellyfin;
+  if (source.compare("youtubemusic"_L1, Qt::CaseInsensitive) == 0) return Source::YouTubeMusic;
   if (source.compare("somafm"_L1, Qt::CaseInsensitive) == 0) return Source::SomaFM;
   if (source.compare("radioparadise"_L1, Qt::CaseInsensitive) == 0) return Source::RadioParadise;
   if (source.compare("radiobrowser"_L1, Qt::CaseInsensitive) == 0) return Source::RadioBrowser;
@@ -1282,6 +1286,7 @@ QIcon Song::IconForSource(const Source source) {
     case Source::Spotify:       return IconLoader::Load(u"spotify"_s);
     case Source::Qobuz:         return IconLoader::Load(u"qobuz"_s);
     case Source::Jellyfin:      return IconLoader::Load(u"jellyfin"_s);
+    case Source::YouTubeMusic:  return IconLoader::Load(u"youtubemusic"_s);
     case Source::SomaFM:        return IconLoader::Load(u"somafm"_s);
     case Source::RadioParadise: return IconLoader::Load(u"radioparadise"_s);
     case Source::RadioBrowser:  return IconLoader::Load(u"radiobrowser"_s);
@@ -1303,6 +1308,7 @@ QString Song::DomainForSource(const Source source) {
     case Song::Source::RadioParadise: return u"radioparadise.com"_s;
     case Song::Source::RadioBrowser:  return u"radio-browser.info"_s;
     case Song::Source::Spotify:       return u"spotify.com"_s;
+    case Song::Source::YouTubeMusic:  return u"music.youtube.com"_s;
     default: return QString();
   }
 
@@ -1421,6 +1427,7 @@ QString Song::ShareURL() const {
     case Song::Source::Tidal:   return "https://tidal.com/track/%1"_L1.arg(song_id());
     case Song::Source::Qobuz:   return "https://open.qobuz.com/track/%1"_L1.arg(song_id());
     case Song::Source::Spotify: return "https://open.spotify.com/track/%1"_L1.arg(song_id());
+    case Song::Source::YouTubeMusic: return "https://music.youtube.com/watch?v=%1"_L1.arg(song_id());
     default:                    return QString();
   }
 
@@ -1569,6 +1576,8 @@ QString Song::ImageCacheDir(const Source source) {
       return StandardPaths::WritableLocation(StandardPaths::StandardLocation::AppLocalDataLocation) + u"/qobuzalbumcovers"_s;
     case Source::Jellyfin:
       return StandardPaths::WritableLocation(StandardPaths::StandardLocation::AppLocalDataLocation) + u"/jellyfinalbumcovers"_s;
+    case Source::YouTubeMusic:
+      return StandardPaths::WritableLocation(StandardPaths::StandardLocation::AppLocalDataLocation) + u"/youtubemusicalbumcovers"_s;
     case Source::Device:
       return StandardPaths::WritableLocation(StandardPaths::StandardLocation::AppLocalDataLocation) + u"/devicealbumcovers"_s;
     case Source::LocalFile:

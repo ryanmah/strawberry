@@ -98,6 +98,9 @@
 #  include "covermanager/spotifycoverprovider.h"
 #endif
 
+#ifdef HAVE_YOUTUBEMUSIC
+#  include "youtubemusic/youtubemusicservice.h"
+#endif
 #ifdef HAVE_QOBUZ
 #  include "qobuz/qobuzservice.h"
 #  include "covermanager/qobuzcoverprovider.h"
@@ -436,6 +439,10 @@ StreamingServicePtr Application::CreateStreamingService(const Song::Source sourc
 #ifdef HAVE_QOBUZ
     case Song::Source::Qobuz:
       return make_shared<QobuzService>(task_manager(), database(), network(), url_handlers(), albumcover_loader());
+#endif
+#ifdef HAVE_YOUTUBEMUSIC
+    case Song::Source::YouTubeMusic:
+      return make_shared<YouTubeMusicService>(task_manager(), network(), url_handlers(), tagger_client(), collection());
 #endif
 #ifdef HAVE_PLEX
     case Song::Source::Plex:

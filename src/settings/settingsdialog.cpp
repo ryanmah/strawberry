@@ -92,6 +92,9 @@
 #  include "spotify/spotifyservice.h"
 #  include "spotifysettingspage.h"
 #endif
+#ifdef HAVE_YOUTUBEMUSIC
+#  include "youtubemusicsettingspage.h"
+#endif
 #ifdef HAVE_QOBUZ
 #  include "qobuz/qobuzservice.h"
 #  include "qobuzsettingspage.h"
@@ -190,6 +193,9 @@ SettingsDialog::SettingsDialog(const SharedPtr<Player> player,
 #endif
 #ifdef HAVE_PLEX
   AddPage(Page::Plex, new PlexSettingsPage(this, streaming_services, this), streaming);
+#endif
+#ifdef HAVE_YOUTUBEMUSIC
+  AddPage(Page::YouTubeMusic, new YouTubeMusicSettingsPage(this, streaming_services, this), streaming);
 #endif
 #ifdef HAVE_JELLYFIN
   AddPage(Page::Jellyfin, new JellyfinSettingsPage(this, streaming_services, credentials_manager, this), streaming);

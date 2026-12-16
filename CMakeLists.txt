@@ -394,6 +394,7 @@ optional_component(SUBSONIC ON "Streaming: Subsonic")
 optional_component(TIDAL ON "Streaming: Tidal")
 optional_component(SPOTIFY ON "Streaming: Spotify")
 optional_component(QOBUZ ON "Streaming: Qobuz")
+optional_component(YOUTUBEMUSIC ON "Streaming: YouTube Music (requires yt-dlp at runtime)")
 optional_component(PLEX ON "Streaming: Plex")
 optional_component(JELLYFIN ON "Streaming: Jellyfin")
 
@@ -1759,6 +1760,29 @@ if(HAVE_QOBUZ)
   )
   list(APPEND UI
     src/settings/qobuzsettingspage.ui
+  )
+endif()
+
+if(HAVE_YOUTUBEMUSIC)
+  list(APPEND SOURCES
+    src/youtubemusic/youtubemusicservice.cpp
+    src/youtubemusic/youtubemusicurlhandler.cpp
+    src/youtubemusic/youtubemusicparser.cpp
+    src/youtubemusic/youtubemusicrequest.cpp
+    src/youtubemusic/youtubemusicytdlp.cpp
+    src/youtubemusic/youtubemusicdownloader.cpp
+    src/settings/youtubemusicsettingspage.cpp
+  )
+  list(APPEND HEADERS
+    src/youtubemusic/youtubemusicservice.h
+    src/youtubemusic/youtubemusicurlhandler.h
+    src/youtubemusic/youtubemusicrequest.h
+    src/youtubemusic/youtubemusicytdlp.h
+    src/youtubemusic/youtubemusicdownloader.h
+    src/settings/youtubemusicsettingspage.h
+  )
+  list(APPEND UI
+    src/settings/youtubemusicsettingspage.ui
   )
 endif()
 

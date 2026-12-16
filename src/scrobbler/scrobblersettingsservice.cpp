@@ -83,7 +83,8 @@ void ScrobblerSettingsService::ReloadSettings() {
              << Song::Source::Spotify
              << Song::Source::RadioBrowser
              << Song::Source::Plex
-             << Song::Source::Jellyfin;
+             << Song::Source::Jellyfin
+             << Song::Source::YouTubeMusic;
   }
 
   s.endGroup();

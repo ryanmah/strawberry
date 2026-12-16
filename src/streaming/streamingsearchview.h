@@ -134,6 +134,7 @@ class StreamingSearchView : public QWidget {
   void LoadSelected();
   void OpenSelectedInNewPlaylist();
   void AddSelectedToPlaylistEnqueue();
+  void DownloadSelected();
   void AddArtists();
   void AddAlbums();
   void AddSongs();

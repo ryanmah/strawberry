@@ -188,6 +188,7 @@ QString CoverUtils::CoverFilenameFromSource(const Song::Source source, const QUr
     case Song::Source::Plex:
     case Song::Source::Spotify:
     case Song::Source::Qobuz:
+    case Song::Source::YouTubeMusic:
       if (!album_id.isEmpty()) {
         filename = album_id;
         break;
