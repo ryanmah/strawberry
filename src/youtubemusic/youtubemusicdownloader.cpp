@@ -73,6 +73,7 @@ void YouTubeMusicDownloader::CancelAll() {
   // The cancelled songs are finished without success for whoever shows them.
   for (const Job *job : std::as_const(queue_)) Q_EMIT SongFinished(job->song.song_id(), false);
   for (const Job *job : std::as_const(running_)) Q_EMIT SongFinished(job->song.song_id(), false);
+  failed_songs_.clear();
   qDeleteAll(queue_);
   queue_.clear();
   for (Job *job : std::as_const(running_)) {
@@ -211,19 +212,22 @@ void YouTubeMusicDownloader::StartJob(Job *job) {
   switch (options_.format) {
     case DownloadFormat::OriginalM4A:
       arguments << u"-f"_s << YouTubeMusicYtDlp::AudioFormatSelector();
+      // The fallback clients may only have streams with video (HLS), the audio is kept as M4A, without re-encoding when it's AAC already.
+      if (job->attempt > 0 && !YouTubeMusicYtDlp::FindFfmpeg().isEmpty()) arguments << u"-x"_s << u"--audio-format"_s << u"m4a"_s;
       break;
     case DownloadFormat::Opus:
-      arguments << u"-f"_s << u"bestaudio[acodec=opus]/bestaudio"_s << u"-x"_s << u"--audio-format"_s << u"opus"_s;
+      arguments << u"-f"_s << u"bestaudio[acodec=opus]/bestaudio/best"_s << u"-x"_s << u"--audio-format"_s << u"opus"_s;
       break;
     case DownloadFormat::MP3:
-      arguments << u"-f"_s << u"bestaudio"_s << u"-x"_s << u"--audio-format"_s << u"mp3"_s << u"--audio-quality"_s << u"0"_s;
+      arguments << u"-f"_s << u"bestaudio/best"_s << u"-x"_s << u"--audio-format"_s << u"mp3"_s << u"--audio-quality"_s << u"0"_s;
       break;
   }
+  arguments << YouTubeMusicYtDlp::ClientArguments(job->attempt);
   arguments << u"--no-mtime"_s << u"--no-part"_s;
   arguments << u"--newline"_s << u"--progress"_s << u"--progress-template"_s << u"download:"_s + QLatin1String(kProgressPrefix) + u"%(progress._percent_str)s"_s;
   arguments << u"--print"_s << u"after_move:"_s + QLatin1String(kFilePrefix) + u"%(filepath)s"_s;
   arguments << u"-o"_s << job->base_path + u".%(ext)s"_s;
-  arguments << YouTubeMusicYtDlp::WatchUrl(job->song.song_id());
+  arguments << YouTubeMusicYtDlp::DownloadUrl(job->song.song_id());
 
   job->process = new QProcess(this);
   job->process->setProcessChannelMode(QProcess::SeparateChannels);
@@ -270,6 +274,14 @@ void YouTubeMusicDownloader::JobFinished(Job *job, const int exit_code, const QP
   if (exit_status != QProcess::NormalExit || exit_code != 0) {
     QString error = error_output.split(u'\n').filter(u"ERROR"_s).join(u'\n');
     if (error.isEmpty()) error = tr("yt-dlp exited with code %1.").arg(exit_code);
+    // YouTube refused this client's stream (HTTP 403), the next client may work.
+    if (YouTubeMusicYtDlp::IsRefusedError(error) && job->attempt + 1 < YouTubeMusicYtDlp::ClientAttempts()) {
+      ++job->attempt;
+      job->output.clear();
+      qLog(Info) << "YouTubeMusic: retrying" << job->song.song_id() << "with another yt-dlp client, attempt" << job->attempt + 1;
+      StartJob(job);
+      return;
+    }
     JobFailed(job, u"%1 - %2: %3"_s.arg(job->song.artist(), job->song.title(), error));
     return;
   }
@@ -370,6 +382,7 @@ void YouTubeMusicDownloader::JobFailed(Job *job, const QString &error) {
 
   qLog(Error) << "YouTubeMusic:" << error;
   errors_ << error;
+  failed_songs_ << job->song;
   ++failed_;
   if (job->process) {
     QObject::disconnect(job->process, nullptr, this, nullptr);
@@ -420,7 +433,8 @@ void YouTubeMusicDownloader::BatchFinished() {
   if (!errors_.isEmpty()) {
     QString message = tr("%n song(s) could not be downloaded from YouTube Music.", "", failed_);
     message += u"\n\n"_s + errors_.mid(0, 5).join(u"\n"_s);
-    Q_EMIT Error(YouTubeMusicYtDlp::ExplainError(message));
+    if (failed_songs_.isEmpty()) Q_EMIT Error(YouTubeMusicYtDlp::ExplainError(message));
+    else Q_EMIT DownloadsFailed(failed_songs_, YouTubeMusicYtDlp::ExplainError(message));
   }
 
   Q_EMIT DownloadsFinished(downloaded_, skipped_, failed_);
@@ -431,5 +445,6 @@ void YouTubeMusicDownloader::BatchFinished() {
   skipped_ = 0;
   failed_ = 0;
   errors_.clear();
+  failed_songs_.clear();
 
 }

@@ -76,6 +76,8 @@ class YouTubeMusicDownloader : public QObject {
  Q_SIGNALS:
   void Error(const QString &error);
   void DownloadsFinished(const int downloaded, const int skipped, const int failed);
+  // The songs of the batch that failed, with the explained error message, so they can be retried.
+  void DownloadsFailed(const SongList &songs, const QString &message);
   // Per song, by video id, for the ryTunes downloads panel.
   void SongQueued(const Song &song);
   void SongProgress(const QString &video_id, const int percent);
@@ -87,6 +89,7 @@ class YouTubeMusicDownloader : public QObject {
     QString base_path;  // Absolute path without extension.
     QProcess *process = nullptr;
     QString output;
+    int attempt = 0;  // Which yt-dlp client is tried, see YouTubeMusicYtDlp::ClientArguments().
   };
 
   void StartJobs();
@@ -120,6 +123,7 @@ class YouTubeMusicDownloader : public QObject {
   int skipped_;
   int failed_;
   QStringList errors_;
+  SongList failed_songs_;
 };
 
 #endif  // YOUTUBEMUSICDOWNLOADER_H

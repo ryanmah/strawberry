@@ -69,6 +69,7 @@ YouTubeMusicService::YouTubeMusicService(const SharedPtr<TaskManager> task_manag
 
   QObject::connect(downloader_, &YouTubeMusicDownloader::Error, this, &YouTubeMusicService::DownloadError);
   QObject::connect(downloader_, &YouTubeMusicDownloader::DownloadsFinished, this, &YouTubeMusicService::DownloadsFinished);
+  QObject::connect(downloader_, &YouTubeMusicDownloader::DownloadsFailed, this, &YouTubeMusicService::DownloadsFailed);
 
   YouTubeMusicService::ReloadSettings();
 

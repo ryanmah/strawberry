@@ -23,6 +23,8 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 
+#include <iterator>
+
 #include "core/logging.h"
 #include "youtubemusicytdlp.h"
 
@@ -121,6 +123,26 @@ QString WatchUrl(const QString &video_id) {
   return u"https://music.youtube.com/watch?v="_s + video_id;
 }
 
+QString DownloadUrl(const QString &video_id) {
+  return u"https://www.youtube.com/watch?v="_s + video_id;
+}
+
+namespace {
+// android_vr needs no PO token, web_safari has HLS streams that don't need one, tv is a last try.
+const char *kFallbackClients[] = { nullptr, "android_vr", "web_safari", "tv" };
+}  // namespace
+
+int ClientAttempts() { return static_cast<int>(std::size(kFallbackClients)); }
+
+QStringList ClientArguments(const int attempt) {
+  if (attempt <= 0 || attempt >= ClientAttempts() || !kFallbackClients[attempt]) return QStringList();
+  return QStringList() << u"--extractor-args"_s << u"youtube:player_client="_s + QLatin1String(kFallbackClients[attempt]);
+}
+
+bool IsRefusedError(const QString &error) {
+  return error.contains("403"_L1) || error.contains("Forbidden"_L1, Qt::CaseInsensitive) || error.contains("Requested format is not available"_L1) || error.contains("Only images are available"_L1);
+}
+
 QString AudioFormatSelector() {
   return u"bestaudio[ext=m4a]/bestaudio/best"_s;
 }
@@ -184,7 +206,8 @@ YouTubeMusicStreamURLRequest::YouTubeMusicStreamURLRequest(const QString &ytdlp,
       id_(id),
       cache_(cache),
       process_(nullptr),
-      done_(false) {}
+      done_(false),
+      attempt_(0) {}
 
 YouTubeMusicStreamURLRequest::~YouTubeMusicStreamURLRequest() {
   Cancel();
@@ -236,7 +259,8 @@ void YouTubeMusicStreamURLRequest::Process() {
   else {
     arguments << u"--print"_s << u"%(ext)s\t%(asr)s\t%(duration)s\t%(url)s"_s;
   }
-  arguments << YouTubeMusicYtDlp::WatchUrl(video_id);
+  arguments << YouTubeMusicYtDlp::ClientArguments(attempt_);
+  arguments << YouTubeMusicYtDlp::DownloadUrl(video_id);
 
   process_ = new QProcess(this);
   QObject::connect(process_, &QProcess::finished, this, &YouTubeMusicStreamURLRequest::ProcessFinished);
@@ -264,6 +288,15 @@ void YouTubeMusicStreamURLRequest::ProcessFinished(const int exit_code, const QP
     QString error = error_output.split(u'\n').filter(u"ERROR"_s).join(u'\n');
     if (error.isEmpty()) error = error_output;
     if (error.isEmpty()) error = tr("yt-dlp exited with code %1.").arg(exit_code);
+    // YouTube refused this client's stream, the next client may work.
+    if (YouTubeMusicYtDlp::IsRefusedError(error) && attempt_ + 1 < YouTubeMusicYtDlp::ClientAttempts()) {
+      ++attempt_;
+      qLog(Info) << "YouTubeMusic: retrying" << media_url_ << "with another yt-dlp client, attempt" << attempt_ + 1;
+      process_->deleteLater();
+      process_ = nullptr;
+      Process();
+      return;
+    }
     Fail(YouTubeMusicYtDlp::ExplainError(error));
     return;
   }

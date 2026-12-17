@@ -48,6 +48,13 @@ JsRuntime FindJsRuntime();
 QString ExplainError(const QString &error);
 
 QString WatchUrl(const QString &video_id);
+// The URL given to yt-dlp. A www.youtube.com URL: for music.youtube.com URLs yt-dlp adds the web_music client, whose streams need a PO token and fail with HTTP 403.
+QString DownloadUrl(const QString &video_id);
+// The yt-dlp clients tried one after the other when YouTube refuses a download (HTTP 403): yt-dlp's defaults first, then clients that don't need a PO token.
+int ClientAttempts();
+QStringList ClientArguments(const int attempt);
+// Whether the error is YouTube refusing the stream, which another client may get past.
+bool IsRefusedError(const QString &error);
 
 // The yt-dlp format selector for the audio stream: the M4A (AAC) stream when there is one, it plays and tags everywhere.
 QString AudioFormatSelector();
@@ -95,6 +102,7 @@ class YouTubeMusicStreamURLRequest : public QObject {
   const bool cache_;
   QProcess *process_;
   bool done_;
+  int attempt_;
 };
 
 #endif  // YOUTUBEMUSICYTDLP_H

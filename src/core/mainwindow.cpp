@@ -62,6 +62,7 @@
 #include <QActionGroup>
 #include <QShortcut>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QErrorMessage>
 #include <QColor>
 #include <QFrame>
@@ -1436,6 +1437,19 @@ void MainWindow::AddStreamingService(const StreamingServiceTab &tab, const bool 
 #ifdef HAVE_YOUTUBEMUSIC
   if (YouTubeMusicService *youtubemusic_service = qobject_cast<YouTubeMusicService*>(&*service)) {
     QObject::connect(youtubemusic_service, &YouTubeMusicService::DownloadError, this, &MainWindow::ShowErrorDialog);
+    // Failed downloads can be tried again from the error message.
+    QObject::connect(youtubemusic_service, &YouTubeMusicService::DownloadsFailed, this, [this, youtubemusic_service](const SongList &songs, const QString &message) {
+      QMessageBox *box = new QMessageBox(QMessageBox::Warning, tr("YouTube Music"), message, QMessageBox::NoButton, this);
+      box->setAttribute(Qt::WA_DeleteOnClose);
+      QPushButton *retry = box->addButton(tr("Retry %n song(s)", "", static_cast<int>(songs.count())), QMessageBox::AcceptRole);
+      retry->setProperty("primary", true);
+      box->addButton(QMessageBox::Close);
+      box->setDefaultButton(retry);
+      QObject::connect(box, &QMessageBox::buttonClicked, youtubemusic_service, [youtubemusic_service, retry, songs](QAbstractButton *button) {
+        if (button == retry) youtubemusic_service->DownloadSongs(songs);
+      });
+      box->show();
+    });
   }
 #endif
 

@@ -97,6 +97,7 @@ class YouTubeMusicService : public StreamingService {
  Q_SIGNALS:
   void DownloadError(const QString &error);
   void DownloadsFinished(const int downloaded, const int skipped, const int failed);
+  void DownloadsFailed(const SongList &songs, const QString &message);
 
  private Q_SLOTS:
   void StartSearch();

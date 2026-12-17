@@ -84,6 +84,7 @@ ICONS = {
   'heart': 'heart',
   'add-to-playlist': 'list-plus',
   'upload': 'upload',
+  'refresh': 'refresh-cw',
   'sort': 'arrow-down-a-z',
   'external': 'external-link',
   'edit': 'pencil',

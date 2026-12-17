@@ -829,6 +829,17 @@ void YouTubePage::UpdateDownloadsPanel() {
     downloads_layout_->addWidget(row);
   }
 
+  // Retry failed: tries every failed song again.
+  SongList failed;
+  for (const Song &song : std::as_const(download_list_)) {
+    if (State(song).status == DownloadState::Status::Failed) failed << song;
+  }
+  if (!failed.isEmpty()) {
+    QPushButton *retry = Kit::Pill(tr("Retry %n failed", "", static_cast<int>(failed.count())), this, u"refresh"_s, true);
+    QObject::connect(retry, &QPushButton::clicked, this, [this, failed]() { Download(failed); });
+    downloads_layout_->addWidget(retry);
+  }
+
 }
 
 void YouTubePage::UpdateSaveSettings() {

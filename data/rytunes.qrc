@@ -278,6 +278,12 @@
     <file>rytunes/icons/redo-active@2x.png</file>
     <file>rytunes/icons/redo.png</file>
     <file>rytunes/icons/redo@2x.png</file>
+    <file>rytunes/icons/refresh-accent.png</file>
+    <file>rytunes/icons/refresh-accent@2x.png</file>
+    <file>rytunes/icons/refresh-active.png</file>
+    <file>rytunes/icons/refresh-active@2x.png</file>
+    <file>rytunes/icons/refresh.png</file>
+    <file>rytunes/icons/refresh@2x.png</file>
     <file>rytunes/icons/repeat-accent.png</file>
     <file>rytunes/icons/repeat-accent@2x.png</file>
     <file>rytunes/icons/repeat-active.png</file>
