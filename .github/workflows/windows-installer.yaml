@@ -131,6 +131,18 @@ jobs:
           grep ' yt-dlp.exe$' SHA2-256SUMS | sha256sum -c -
           rm SHA2-256SUMS
 
+      # yt-dlp needs a JavaScript runtime for YouTube, without one the media URLs fail with HTTP 403.
+      # Strawberry passes the deno.exe next to strawberry.exe to yt-dlp with --js-runtimes.
+      - name: Download Deno
+        working-directory: build
+        run: |
+          curl -fsSL -o deno.zip https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip
+          curl -fsSL -o deno.zip.sha256sum https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip.sha256sum
+          expected=$(grep -oiE '[0-9a-f]{64}' deno.zip.sha256sum | head -1 | tr 'A-F' 'a-f')
+          echo "${expected}  deno.zip" | sha256sum -c -
+          cmake -E tar xf deno.zip
+          rm deno.zip deno.zip.sha256sum
+
       - name: Copy NSIS files and license
         working-directory: build
         run: |

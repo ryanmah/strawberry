@@ -48,6 +48,8 @@ QStringList ExtraSearchPaths() {
   paths << QDir::homePath() + u"/AppData/Local/Microsoft/WinGet/Links"_s;
   paths << QDir::homePath() + u"/scoop/shims"_s;
 #endif
+  // Deno's own install script puts it here on every platform.
+  paths << QDir::homePath() + u"/.deno/bin"_s;
   return paths;
 
 }
@@ -76,6 +78,45 @@ QString FindFfmpeg() {
   return Find(u"ffmpeg"_s);
 }
 
+JsRuntime FindJsRuntime() {
+
+  // Same priority as yt-dlp: deno, node, quickjs, bun. yt-dlp only enables deno by default, so the runtime is passed explicitly.
+  static const QStringList runtimes{u"deno"_s, u"node"_s, u"qjs"_s, u"bun"_s};
+  for (const QString &runtime : runtimes) {
+    const QString path = Find(runtime);
+    if (!path.isEmpty()) {
+      return JsRuntime{runtime == "qjs"_L1 ? u"quickjs"_s : runtime, path};
+    }
+  }
+  return JsRuntime();
+
+}
+
+QString ExplainError(const QString &error) {
+
+  // YouTube rejects the media URLs with 403 when yt-dlp can't solve its JavaScript challenge.
+  const bool missing_runtime = error.contains("JavaScript runtime"_L1, Qt::CaseInsensitive);
+  const bool forbidden = error.contains("403"_L1);
+  if (!missing_runtime && !forbidden) return error;
+
+  QString hint;
+  if (!FindJsRuntime().isValid()) {
+    hint = QObject::tr("YouTube needs yt-dlp to run JavaScript, and no JavaScript runtime was found. Install Deno, then restart ryTunes:");
+#ifdef Q_OS_WIN
+    hint += u"\n    winget install DenoLand.Deno"_s;
+#elif defined(Q_OS_MACOS)
+    hint += u"\n    brew install deno"_s;
+#else
+    hint += u"\n    curl -fsSL https://deno.land/install.sh | sh"_s;
+#endif
+  }
+  else {
+    hint = QObject::tr("YouTube refused the download. Update yt-dlp (yt-dlp -U, or winget upgrade yt-dlp), or set \"Cookies from browser\" in the YouTube Music settings.");
+  }
+  return error + u"\n\n"_s + hint;
+
+}
+
 QString WatchUrl(const QString &video_id) {
   return u"https://music.youtube.com/watch?v="_s + video_id;
 }
@@ -94,6 +135,10 @@ QStringList CommonArguments(const QString &cookies_from_browser) {
   const QString ffmpeg = FindFfmpeg();
   if (!ffmpeg.isEmpty()) {
     arguments << u"--ffmpeg-location"_s << ffmpeg;
+  }
+  const JsRuntime js_runtime = FindJsRuntime();
+  if (js_runtime.isValid()) {
+    arguments << u"--js-runtimes"_s << js_runtime.name + u':' + js_runtime.path;
   }
   return arguments;
 
@@ -219,7 +264,7 @@ void YouTubeMusicStreamURLRequest::ProcessFinished(const int exit_code, const QP
     QString error = error_output.split(u'\n').filter(u"ERROR"_s).join(u'\n');
     if (error.isEmpty()) error = error_output;
     if (error.isEmpty()) error = tr("yt-dlp exited with code %1.").arg(exit_code);
-    Fail(error);
+    Fail(YouTubeMusicYtDlp::ExplainError(error));
     return;
   }
 

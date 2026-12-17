@@ -61,7 +61,8 @@ constexpr int kDefaultArtistsSearchLimit = 3;
 constexpr int kDefaultAlbumsSearchLimit = 8;
 constexpr int kDefaultSongsSearchLimit = 20;
 constexpr int kDefaultAlbumsPerArtist = 6;
-constexpr PlaybackMode kDefaultPlaybackMode = PlaybackMode::Direct;
+// Cache is the default, it goes through yt-dlp like downloads do and is less fragile than GStreamer streaming the media URL.
+constexpr PlaybackMode kDefaultPlaybackMode = PlaybackMode::Cache;
 constexpr DownloadFormat kDefaultDownloadFormat = DownloadFormat::OriginalM4A;
 constexpr bool kDefaultDownloadSaveCover = true;
 constexpr bool kDefaultDownloadEmbedCover = true;

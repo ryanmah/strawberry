@@ -36,6 +36,17 @@ QString FindExecutable(const QString &configured_path);
 // Finds ffmpeg the same way, yt-dlp needs it to convert to Opus or MP3. Returns an empty string when it's not found.
 QString FindFfmpeg();
 
+// A JavaScript runtime for yt-dlp, which needs one to solve YouTube's challenges, without one the media URLs fail with HTTP 403.
+struct JsRuntime {
+  QString name;  // deno, node, quickjs or bun, as yt-dlp's --js-runtimes expects.
+  QString path;
+  bool isValid() const { return !path.isEmpty(); }
+};
+JsRuntime FindJsRuntime();
+
+// Adds a hint to yt-dlp errors caused by a missing JavaScript runtime or an outdated yt-dlp.
+QString ExplainError(const QString &error);
+
 QString WatchUrl(const QString &video_id);
 
 // The yt-dlp format selector for the audio stream: the M4A (AAC) stream when there is one, it plays and tags everywhere.

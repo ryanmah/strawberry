@@ -9,6 +9,7 @@ It needs no Google account: search uses YouTube Music's public web API, the same
 | Needed for | Linux / Steam Deck | Windows | macOS |
 |---|---|---|---|
 | **yt-dlp** (required for playing and downloading) | `pipx install yt-dlp` or your distro's package | `winget install yt-dlp` or put `yt-dlp.exe` next to `strawberry.exe` | `brew install yt-dlp` |
+| **Deno** (JavaScript runtime yt-dlp needs for YouTube; without it you get HTTP 403) | `curl -fsSL https://deno.land/install.sh \| sh` | included in the installer, or `winget install DenoLand.Deno` | `brew install deno` |
 | **ffmpeg** (only for the Opus/MP3 download formats) | distro package | `winget install ffmpeg` | `brew install ffmpeg` |
 
 Strawberry looks for yt-dlp in this order:

@@ -411,7 +411,7 @@ void YouTubeMusicDownloader::BatchFinished() {
   if (!errors_.isEmpty()) {
     QString message = tr("%n song(s) could not be downloaded from YouTube Music.", "", failed_);
     message += u"\n\n"_s + errors_.mid(0, 5).join(u"\n"_s);
-    Q_EMIT Error(message);
+    Q_EMIT Error(YouTubeMusicYtDlp::ExplainError(message));
   }
 
   Q_EMIT DownloadsFinished(downloaded_, skipped_, failed_);

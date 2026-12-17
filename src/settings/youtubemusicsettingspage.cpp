@@ -60,8 +60,8 @@ YouTubeMusicSettingsPage::YouTubeMusicSettingsPage(SettingsDialog *dialog, const
   ui_->cookies_from_browser->addItem(u"Safari"_s, u"safari"_s);
 #endif
 
-  ui_->playback_mode->addItem(tr("Stream directly (starts fastest)"), static_cast<int>(PlaybackMode::Direct));
   ui_->playback_mode->addItem(tr("Download to cache, then play (most reliable)"), static_cast<int>(PlaybackMode::Cache));
+  ui_->playback_mode->addItem(tr("Stream directly (starts fastest)"), static_cast<int>(PlaybackMode::Direct));
 
   ui_->download_format->addItem(tr("Original M4A/AAC (no conversion)"), static_cast<int>(DownloadFormat::OriginalM4A));
   ui_->download_format->addItem(tr("Opus (needs ffmpeg)"), static_cast<int>(DownloadFormat::Opus));
@@ -95,6 +95,13 @@ void YouTubeMusicSettingsPage::UpdateYtDlpStatus() {
   }
   else {
     lines << tr("Using %1").arg(ytdlp.toHtmlEscaped());
+  }
+  const YouTubeMusicYtDlp::JsRuntime js_runtime = YouTubeMusicYtDlp::FindJsRuntime();
+  if (js_runtime.isValid()) {
+    lines << tr("JavaScript runtime: %1 (%2)").arg(js_runtime.name, js_runtime.path.toHtmlEscaped());
+  }
+  else {
+    lines << u"<b>"_s + tr("No JavaScript runtime was found. YouTube needs one, without it downloads and playback fail with \"HTTP Error 403\". <a href=\"%1\">Install Deno</a>, then restart ryTunes.").arg(u"https://docs.deno.com/runtime/getting_started/installation/"_s) + u"</b>"_s;
   }
   if (ffmpeg.isEmpty()) {
     lines << tr("ffmpeg was not found, so only the original M4A format can be downloaded.");
