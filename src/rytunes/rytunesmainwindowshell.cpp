@@ -45,6 +45,7 @@
 #include "rytuneslibrary.h"
 #include "rytunespages.h"
 #include "rytunesnowplaying.h"
+#include "rytunesbackdrop.h"
 #ifdef HAVE_YOUTUBEMUSIC
 #  include "streaming/streamingservices.h"
 #  include "youtubemusic/youtubemusicservice.h"
@@ -133,6 +134,7 @@ MainWindowShell::MainWindowShell(QMainWindow *window, Ui_MainWindow *ui, Applica
       group_by_label_(nullptr),
       library_(nullptr),
       pages_(nullptr),
+      backdrop_(nullptr),
       albums_page_(nullptr),
       album_page_(nullptr),
       artist_page_(nullptr),
@@ -292,7 +294,9 @@ void MainWindowShell::BuildLayout() {
   QHBoxLayout *body = new QHBoxLayout;
   body->setContentsMargins(0, 0, 0, 0);
   body->setSpacing(0);
-  QVBoxLayout *content = new QVBoxLayout;
+  // The top bar and the pages sit on the backdrop, which paints the warm or album-coloured glow behind them.
+  backdrop_ = new Backdrop(window_);
+  QVBoxLayout *content = new QVBoxLayout(backdrop_);
   content->setContentsMargins(0, 0, 0, 0);
   content->setSpacing(0);
   content->addWidget(top_bar_);
@@ -316,9 +320,18 @@ void MainWindowShell::BuildLayout() {
   for (QWidget *page : {static_cast<QWidget*>(albums_page_), static_cast<QWidget*>(album_page_), static_cast<QWidget*>(artist_page_), static_cast<QWidget*>(artists_page_), static_cast<QWidget*>(tracks_page_), static_cast<QWidget*>(now_playing_page_)}) {
     pages_->addWidget(page);
   }
+  for (BrowsePage *page : pages_->findChildren<BrowsePage*>(Qt::FindDirectChildrenOnly)) {
+    QObject::connect(page, &BrowsePage::BackdropColorsChanged, this, [this, page]() {
+      if (pages_->currentWidget() == page) backdrop_->SetColors(page->BackdropColors());
+    });
+  }
+  QObject::connect(pages_, &QStackedWidget::currentChanged, this, [this]() {
+    BrowsePage *page = qobject_cast<BrowsePage*>(pages_->currentWidget());
+    backdrop_->SetColors(page ? page->BackdropColors() : Backdrop::WarmColors());
+  });
   content->addWidget(pages_, 1);
   body->addWidget(sidebar_);
-  body->addLayout(content, 1);
+  body->addWidget(backdrop_, 1);
   root->addLayout(body, 1);
   root->addWidget(player_bar_);
 
@@ -376,6 +389,17 @@ void MainWindowShell::SetUpPlaylistArea() {
 
   // Left-aligned header labels, like the rest of the table.
   container->view()->header()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+
+  // The playlist lets the backdrop's glow through.
+  QPalette view_palette = container->view()->palette();
+  view_palette.setColor(QPalette::Base, Qt::transparent);
+  view_palette.setColor(QPalette::AlternateBase, Qt::transparent);
+  container->view()->setPalette(view_palette);
+  container->view()->viewport()->setAutoFillBackground(false);
+  container->view()->setAlternatingRowColors(false);
+  container->view()->setProperty("rytunes_backdrop", true);
+  container->view()->style()->unpolish(container->view());
+  container->view()->style()->polish(container->view());
 
   // Columns opens the playlist header's own show/hide menu, so the column state and its saving stay Strawberry's.
   QPushButton *columns = new QPushButton(QIcon(Theme::IconPath(u"columns"_s)), tr("Columns"), toolbar);

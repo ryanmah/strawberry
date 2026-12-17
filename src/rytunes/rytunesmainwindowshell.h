@@ -49,6 +49,7 @@ namespace RyTunes {
 class Sidebar;
 class PlayerBar;
 class Library;
+class Backdrop;
 class BrowsePage;
 class AlbumsPage;
 class AlbumPage;
@@ -144,6 +145,7 @@ class MainWindowShell : public QObject, public BrowseHost {
 
   Library *library_;
   QStackedWidget *pages_;
+  Backdrop *backdrop_;
   AlbumsPage *albums_page_;
   AlbumPage *album_page_;
   ArtistPage *artist_page_;

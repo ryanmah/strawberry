@@ -118,6 +118,8 @@ BrowsePage::BrowsePage(BrowseHost *host, QWidget *parent) : QWidget(parent), hos
   setAttribute(Qt::WA_StyledBackground, true);
 }
 
+GradientColors BrowsePage::BackdropColors() const { return Backdrop::WarmColors(); }
+
 // ---------------------------------------------------------------------------------------------------------------------
 // AlbumSection
 
@@ -479,13 +481,23 @@ AlbumPage::AlbumPage(BrowseHost *host, QWidget *parent) : BrowsePage(host, paren
   page_layout->addWidget(ScrollPage(content, this));
 
   QObject::connect(library_, &Library::Changed, this, &AlbumPage::Refresh);
-  QObject::connect(library_, &Library::CoverLoaded, this, [this](const QString &key) { if (key == key_) Refresh(); });
+  QObject::connect(library_, &Library::CoverLoaded, this, [this](const QString &key) {
+    if (key != key_) return;
+    Refresh();
+    Q_EMIT BackdropColorsChanged();
+  });
 
+}
+
+GradientColors AlbumPage::BackdropColors() const {
+  // The colours of the album's cover.
+  return Backdrop::ColorsFromImage(library_->CoverImage(key_));
 }
 
 void AlbumPage::SetAlbum(const QString &key) {
   key_ = key;
   Refresh();
+  Q_EMIT BackdropColorsChanged();
 }
 
 void AlbumPage::Refresh() {
@@ -596,13 +608,23 @@ ArtistPage::ArtistPage(BrowseHost *host, QWidget *parent) : BrowsePage(host, par
   page_layout->addWidget(ScrollPage(content, this));
 
   QObject::connect(library_, &Library::Changed, this, &ArtistPage::Refresh);
-  QObject::connect(library_, &Library::CoverLoaded, this, [this]() { image_->setPixmap(library_->ArtistImage(name_, 200)); });
+  QObject::connect(library_, &Library::CoverLoaded, this, [this]() {
+    image_->setPixmap(library_->ArtistImage(name_, 200));
+    Q_EMIT BackdropColorsChanged();
+  });
 
+}
+
+GradientColors ArtistPage::BackdropColors() const {
+  // The colours of the artist's newest album.
+  const QList<const Album*> albums = library_->AlbumsOfArtist(name_);
+  return albums.isEmpty() ? Backdrop::WarmColors() : Backdrop::ColorsFromImage(library_->CoverImage(albums.last()->key));
 }
 
 void ArtistPage::SetArtist(const QString &name) {
   name_ = name;
   Refresh();
+  Q_EMIT BackdropColorsChanged();
 }
 
 void ArtistPage::Refresh() {

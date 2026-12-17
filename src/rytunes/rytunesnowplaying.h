@@ -48,6 +48,7 @@ class NowPlayingPage : public BrowsePage {
   enum class Tab { Lyrics, UpNext, Album, ArtistInfo };
   explicit NowPlayingPage(BrowseHost *host, QWidget *parent = nullptr);
   void ShowTab(const Tab tab);
+  GradientColors BackdropColors() const override { return colors_; }
 
  protected:
   bool eventFilter(QObject *object, QEvent *event) override;
@@ -68,6 +69,7 @@ class NowPlayingPage : public BrowsePage {
 
  private:
   Song song_;
+  GradientColors colors_;
   QLabel *cover_;
   QLabel *title_;
   QPushButton *artist_;

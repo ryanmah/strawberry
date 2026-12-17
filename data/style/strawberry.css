@@ -3,6 +3,12 @@
   alternate-background-color: %palette-alternate-base;
 }
 
+/* ryTunes Dark: the playlist lets the backdrop's glow through. */
+#playlist[rytunes_backdrop = "true"] {
+  background-color: transparent;
+  alternate-background-color: transparent;
+}
+
 #playlist[default_background_enabled = "true"] {
   background-image: url(:pictures/strawberry-faded.png);
   background-attachment: fixed;

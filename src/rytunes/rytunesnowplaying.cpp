@@ -66,6 +66,7 @@ QString HomeRelative(const QString &path) {
 
 NowPlayingPage::NowPlayingPage(BrowseHost *host, QWidget *parent)
     : BrowsePage(host, parent),
+      colors_(Backdrop::WarmColors()),
       current_line_(-1),
       fetcher_(new LyricsFetcher(host->app()->lyrics_providers(), this)),
       fetch_id_(0) {
@@ -267,6 +268,8 @@ void NowPlayingPage::CoverLoaded(const Song &song, const AlbumCoverLoaderResult 
 
   Q_UNUSED(song)
   const QImage image = result.success ? result.album_cover.image : QImage();
+  colors_ = Backdrop::ColorsFromImage(image);
+  Q_EMIT BackdropColorsChanged();
   QPixmap pixmap = image.isNull() ? Library::Placeholder(song_.album(), kCoverSize) : QPixmap::fromImage(image.scaled(kCoverSize, kCoverSize, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
   QPixmap rounded(kCoverSize, kCoverSize);
   rounded.fill(Qt::transparent);

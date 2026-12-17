@@ -263,6 +263,19 @@ QPixmap Library::Cover(const QString &album_key, const int size) {
 
 }
 
+QImage Library::CoverImage(const QString &album_key) {
+  if (const auto it = covers_.constFind(album_key); it != covers_.constEnd()) return it.value();
+  Cover(album_key, 64);  // Starts loading it.
+  return QImage();
+}
+
+QImage Library::SongCoverImage(const Song &song) {
+  const QString key = SongCoverKey(song);
+  if (const auto it = covers_.constFind(key); it != covers_.constEnd()) return it.value();
+  SongCover(song, 64);
+  return QImage();
+}
+
 QString Library::YouTubeVideoId(const Song &song) {
 
   // The downloader writes https://music.youtube.com/watch?v=ID to the comment.

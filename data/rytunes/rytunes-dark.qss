@@ -265,7 +265,7 @@ QDialog#SettingsDialog QTreeWidget#list { show-decoration-selected: 0; }
 #rtSidebar QToolButton#rtCollapse:hover { background: #2A2A2F; }
 
 /* Top bar */
-#rtTopBar { background: #000000; }
+#rtTopBar { background: transparent; }
 QToolButton#rtRoundButton { background: #141417; border-radius: 17px; border: 2px solid transparent; padding: 0; }
 QToolButton#rtRoundButton:hover { background: #1C1C20; }
 QToolButton#rtRoundButton:checked { background: #1C1C20; }
@@ -277,16 +277,16 @@ QLineEdit#rtSearch {
 QLineEdit#rtSearch:focus { border-color: #FF3B4E; }
 
 /* Collection pane (the classic tab pages) */
-QWidget#rtCollectionPane { background: #0B0B0D; border-right: 1px solid #18181B; }
-QWidget#rtCollectionPane QAbstractItemView { background: #0B0B0D; alternate-background-color: #0B0B0D; }
+QWidget#rtCollectionPane { background: rgba(11, 11, 13, 150); border-right: 1px solid rgba(255, 255, 255, 14); }
+QWidget#rtCollectionPane QAbstractItemView { background: transparent; alternate-background-color: transparent; }
 QWidget#rtCollectionPane QAbstractItemView::item:hover { background: #141417; border-radius: 6px; }
 QWidget#rtCollectionPane QAbstractItemView::item:selected { background: #1C1C20; border-radius: 6px; }
 QWidget#rtCollectionPane QLineEdit { background: #141417; border-radius: 17px; border: 2px solid transparent; }
 QWidget#rtCollectionPane QLineEdit:focus { border-color: #FF3B4E; }
 
 /* Playlist area */
-#rtPlaylistArea { background: #000000; }
-QFrame#rtPlaylistToolbar { background: #000000; border: none; border-bottom: 1px solid #18181B; }
+#rtPlaylistArea { background: transparent; }
+QFrame#rtPlaylistToolbar { background: transparent; border: none; border-bottom: 1px solid rgba(255, 255, 255, 18); }
 QFrame#rtPlaylistToolbar QToolButton { border-radius: 17px; }
 QPushButton#rtColumnsButton { background: #141417; padding: 0 14px; }
 QPushButton#rtColumnsButton:hover { background: #1C1C20; }
@@ -296,7 +296,7 @@ QPushButton#rtColumnsButton:hover { background: #1C1C20; }
 #rtPlaylistArea QTreeView::item:selected { background: #1C1C20; }
 
 /* Status line under the playlist */
-QWidget#rtStatusLine { background: #000000; border-top: 1px solid #18181B; }
+QWidget#rtStatusLine { background: transparent; border-top: 1px solid rgba(255, 255, 255, 18); }
 QWidget#rtStatusLine QLabel { color: #8A8A92; font-size: 12px; }
 
 /* Player bar */
@@ -343,7 +343,7 @@ QGroupBox#rtCard { margin-top: 0; padding-top: 0; }
 /* ======================================================================
  * ryTunes browse pages (Albums, Album, Artist, Artists, Tracks)
  * ====================================================================== */
-QStackedWidget#rtPages, QWidget#rtBrowsePage { background: #000000; }
+QStackedWidget#rtPages, QWidget#rtBrowsePage { background: transparent; }
 QScrollArea#rtPageScroll { background: transparent; border: none; }
 QScrollArea#rtPageScroll > QWidget > QWidget { background: transparent; }
 QLabel#rtPageTitle, QLabel#rtHeroTitle, QLabel#rtSectionTitle { color: #FFFFFF; background: transparent; }
@@ -404,3 +404,10 @@ QFrame#rtResultCard QLabel { background: transparent; border: none; }
 QFrame#rtProgressTrack { background: #2A2A2F; border: none; border-radius: 1px; }
 QFrame#rtProgressFill { background: #FF3B4E; border: none; border-radius: 1px; }
 QLabel#rtAccentText, QLabel#rtErrorText { color: #FF6B78; background: transparent; }
+
+/* Over the backdrop: the playlist and the pages let the glow through. */
+#rtPlaylistArea QTreeView, #rtPlaylistArea QTreeView::viewport { background: transparent; alternate-background-color: transparent; }
+QSplitter#splitter, QSplitter#splitter > QWidget { background: transparent; }
+QWidget#rtArtistList { background: rgba(11, 11, 13, 150); border-right: 1px solid rgba(255, 255, 255, 14); }
+QStackedWidget#rtPages QStackedWidget, QStackedWidget#rtPages QScrollArea, QStackedWidget#rtPages QScrollArea > QWidget > QWidget { background: transparent; }
+QFrame#rtDownloadsPanel, QFrame#rtResultCard { background: rgba(14, 14, 16, 170); }

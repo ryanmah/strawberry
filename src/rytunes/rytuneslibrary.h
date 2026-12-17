@@ -73,6 +73,9 @@ class Library : public QObject {
 
   // The cover at this size, a placeholder until it's loaded; CoverLoaded is emitted when it is.
   QPixmap Cover(const QString &album_key, const int size);
+  // The loaded cover image, null until it's loaded (asking starts loading it).
+  QImage CoverImage(const QString &album_key);
+  QImage SongCoverImage(const Song &song);
   // The cover of a song outside the collection (YouTube Music results), keyed by its art URL.
   QPixmap SongCover(const Song &song, const int size);
   static QString SongCoverKey(const Song &song);

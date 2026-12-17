@@ -28,6 +28,7 @@
 
 #include "core/song.h"
 #include "rytunesbrowse.h"
+#include "rytunesbackdrop.h"
 
 class QLabel;
 class QLineEdit;
@@ -54,6 +55,11 @@ class BrowsePage : public QWidget {
   virtual bool can_filter() const { return false; }
   virtual void SetFilter(const QString &text) { Q_UNUSED(text) }
   Library *library() const { return library_; }
+  // The colours of the backdrop glow on this page: warm, or taken from the cover on album, artist and Now Playing pages.
+  virtual GradientColors BackdropColors() const;
+
+ Q_SIGNALS:
+  void BackdropColorsChanged();
 
  protected:
   BrowseHost *host_;
@@ -120,6 +126,7 @@ class AlbumPage : public BrowsePage {
   explicit AlbumPage(BrowseHost *host, QWidget *parent = nullptr);
   void SetAlbum(const QString &key);
   QString key() const { return key_; }
+  GradientColors BackdropColors() const override;
 
  private Q_SLOTS:
   void Refresh();
@@ -144,6 +151,7 @@ class ArtistPage : public BrowsePage {
   explicit ArtistPage(BrowseHost *host, QWidget *parent = nullptr);
   void SetArtist(const QString &name);
   QString name() const { return name_; }
+  GradientColors BackdropColors() const override;
 
  private Q_SLOTS:
   void Refresh();
