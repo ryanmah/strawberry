@@ -1,0 +1,182 @@
+name: Windows installer (YouTube Music fork)
+
+# Builds the 64-bit Windows installer for this fork with the same MXE cross-compile image upstream uses.
+# The upstream build.yaml Windows job only runs in strawberrymusicplayer/strawberry, this one runs in the fork.
+#
+# - Push to the youtube-music branch, or run it by hand from the Actions tab: the installer is attached to the run as an artifact.
+# - Push a tag like v1.2.15-ytm1: the installer is also published as a GitHub Release.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ 'youtube-music' ]
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-installer:
+    name: Build Windows installer
+    runs-on: ubuntu-latest
+    container:
+      image: jonaski/strawberry-mxe-x86_64-release
+    env:
+      MXE_TARGET: /strawberry-mxe/usr/x86_64-w64-mingw32.shared
+    steps:
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Add safe git directory
+        run: git config --global --add safe.directory ${GITHUB_WORKSPACE}
+
+      - name: Add MXE directory to PATH
+        run: echo "/strawberry-mxe/usr/bin" >> $GITHUB_PATH
+
+      - name: Restore ccache
+        uses: actions/cache@v6
+        with:
+          path: ~/.ccache
+          key: ccache-windows-installer-${{github.run_id}}
+          restore-keys: ccache-windows-installer-
+
+      - name: Enable ccache
+        run: |
+          ccache=/strawberry-mxe/.ccache/bin/ccache
+          if [ ! -x "${ccache}" ]; then
+            echo "::warning::${ccache} not found, building without ccache."
+            exit 0
+          fi
+          echo "CCACHE_DIR=${HOME}/.ccache" >> "${GITHUB_ENV}"
+          echo "CCACHE_BASEDIR=${GITHUB_WORKSPACE}" >> "${GITHUB_ENV}"
+          echo "CCACHE_NOHASHDIR=true" >> "${GITHUB_ENV}"
+          echo "CCACHE_MAXSIZE=750M" >> "${GITHUB_ENV}"
+          echo "CMAKE_C_COMPILER_LAUNCHER=${ccache}" >> "${GITHUB_ENV}"
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=${ccache}" >> "${GITHUB_ENV}"
+
+      - name: Run CMake
+        env:
+          PKG_CONFIG_PATH: /strawberry-mxe/usr/x86_64-w64-mingw32.shared/lib/pkgconfig
+        run: >
+          cmake -S . -B build
+          -DCMAKE_SYSTEM_NAME="Windows"
+          -DCMAKE_BUILD_TYPE="Release"
+          -DCMAKE_FIND_ROOT_PATH=${MXE_TARGET}
+          -DCMAKE_C_COMPILER="x86_64-w64-mingw32.shared-gcc"
+          -DCMAKE_CXX_COMPILER="x86_64-w64-mingw32.shared-g++"
+          -DCMAKE_RC_COMPILER="x86_64-w64-mingw32.shared-windres"
+          -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY
+          -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY
+          -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER
+          -DCMAKE_PREFIX_PATH="${MXE_TARGET}/qt6"
+          -DBUILD_WERROR=ON
+          -DENABLE_WIN32_CONSOLE=OFF
+          -DENABLE_GIO=OFF
+          -DENABLE_MTP=OFF
+          -DENABLE_GPOD=OFF
+          -DENABLE_SPOTIFY=OFF
+          -DENABLE_YOUTUBEMUSIC=ON
+          -DCREATE_SOURCE_API_CREDENTIALS=OFF
+          -DAPI_CREDENTIALS_ENCRYPTION_KEY="$(openssl rand -hex 32)"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel $(nproc)
+
+      - name: Create directories
+        working-directory: build
+        run: mkdir -p gio-modules platforms sqldrivers tls imageformats styles gstreamer-plugins nsisplugins
+
+      - name: Copy plugins and extra binaries
+        working-directory: build
+        run: |
+          cp ${MXE_TARGET}/lib/gio/modules/{libgiognutls.dll,libgioopenssl.dll} gio-modules/
+          cp ${MXE_TARGET}/qt6/plugins/platforms/qwindows.dll platforms/
+          cp ${MXE_TARGET}/qt6/plugins/styles/qmodernwindowsstyle.dll styles/
+          cp ${MXE_TARGET}/qt6/plugins/tls/{qschannelbackend.dll,qopensslbackend.dll} tls/
+          cp ${MXE_TARGET}/qt6/plugins/sqldrivers/qsqlite.dll sqldrivers/
+          cp ${MXE_TARGET}/qt6/plugins/imageformats/{qgif.dll,qico.dll,qjpeg.dll,qtiff.dll,qjp2.dll,qwebp.dll} imageformats/
+          cp ${MXE_TARGET}/bin/gstreamer-1.0/*.dll gstreamer-plugins/
+          cp ${MXE_TARGET}/bin/{sqlite3.exe,gst-launch-1.0.exe,gst-play-1.0.exe,gst-discoverer-1.0.exe,libsoup-3.0-0.dll,libnghttp2.dll} .
+
+      - name: Copy dependencies
+        working-directory: build
+        run: >
+          /strawberry-mxe/tools/copydlldeps.sh
+          -c
+          -d .
+          -F .
+          -F ./platforms
+          -F ./styles
+          -F ./imageformats
+          -F ./tls
+          -F ./sqldrivers
+          -F ./gstreamer-plugins
+          -R ${MXE_TARGET}
+
+      - name: Strip binaries
+        working-directory: build
+        run: find . -type f \( -iname \*.dll -o -iname \*.exe \) -exec /strawberry-mxe/usr/bin/x86_64-w64-mingw32.shared-strip {} \;
+
+      # Bundled after stripping, yt-dlp.exe is a PyInstaller executable and must not be stripped.
+      # Strawberry looks for yt-dlp on PATH first, so a newer one installed with winget or scoop wins over this copy.
+      - name: Download yt-dlp
+        working-directory: build
+        run: |
+          curl -fsSL -o yt-dlp.exe https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe
+          curl -fsSL -o SHA2-256SUMS https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS
+          grep ' yt-dlp.exe$' SHA2-256SUMS | sha256sum -c -
+          rm SHA2-256SUMS
+
+      - name: Copy NSIS files and license
+        working-directory: build
+        run: |
+          cp ${GITHUB_WORKSPACE}/dist/windows/*.nsh ${GITHUB_WORKSPACE}/dist/windows/*.ico .
+          cp ${GITHUB_WORKSPACE}/COPYING .
+
+      - name: Check that all files are included in nsi
+        shell: bash
+        working-directory: build
+        run: |
+          files_missing=
+          for i in $(ls -1 *.dll *.exe); do
+            nsi_file_entry=$(grep -i "^\s\+File\s\+\(/nonfatal\s\+\)\?\"$i\"$" strawberry.nsi || true)
+            nsi_file_delete_entry=$(grep -i "^\s\+Delete\s\+\"\$INSTDIR\\\\$i\"$" strawberry.nsi || true)
+            if [ "${nsi_file_entry}" = "" ] || [ "${nsi_file_delete_entry}" = "" ] ; then
+              echo "File ${i} is missing a File or Delete entry."
+              files_missing="${files_missing} ${i}"
+            fi
+          done
+          if [ -n "${files_missing}" ]; then
+            echo "Files missing in nsi:${files_missing}"
+            exit 1
+          fi
+
+      - name: Build Windows installer
+        working-directory: build
+        run: |
+          makensis strawberry.nsi
+          for i in StrawberrySetup*.exe; do sha256sum "${i}" > "${i}.sha256sum"; done
+          ls -la StrawberrySetup*
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: StrawberrySetup-YouTubeMusic-x64
+          path: |
+            build/StrawberrySetup*.exe
+            build/StrawberrySetup*.exe.sha256sum
+          if-no-files-found: error
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Strawberry ${{github.ref_name}} with YouTube Music
+          body: Windows 64-bit installer with the YouTube Music tab. yt-dlp is included. Opus and MP3 downloads also need ffmpeg (winget install ffmpeg).
+          files: |
+            build/StrawberrySetup*.exe
+            build/StrawberrySetup*.exe.sha256sum

@@ -22,6 +22,19 @@ macOS GUI apps don't inherit your shell's `PATH`, which is why step 4 exists.
 
 Keep yt-dlp up to date (`yt-dlp -U`, `pipx upgrade yt-dlp` or `brew upgrade yt-dlp`). When YouTube changes something, a yt-dlp update usually fixes playback.
 
+## Windows installer
+
+`.github/workflows/windows-installer.yaml` builds `StrawberrySetup-<version>-mingw-x64.exe` on GitHub Actions. It uses upstream's MXE cross-compile image and bundles the current `yt-dlp.exe`, after checking its SHA-256 against the yt-dlp release.
+
+* **Push to the `youtube-music` branch, or run *Windows installer* from the Actions tab:** the installer is attached to the run under *Artifacts*.
+* **Push a tag like `v1.2.15-ytm1`:** the installer is also published as a GitHub Release.
+
+Forks have Actions turned off until you enable them in the fork's *Actions* tab. A cold build takes about 30–40 minutes; ccache speeds up later runs.
+
+The installer uses upstream's product name and install folder, so it replaces an official Strawberry install and keeps its settings and collection.
+
+The bundled yt-dlp ages. YouTube breaks old versions every few weeks or months. Strawberry checks `PATH` before its own folder, so `winget install yt-dlp` (then `winget upgrade yt-dlp`) gives you a copy that overrides the bundled one and is easy to update. Re-running the workflow also picks up the latest release.
+
 ## Using it
 
 1. Go to **Settings → YouTube Music**, tick **Enable**, and press OK. A *YouTube Music* tab appears in the sidebar.

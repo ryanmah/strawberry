@@ -272,6 +272,8 @@ Section "Strawberry" Strawberry
   ; Common executables
 
   File "strawberry.exe"
+  ; yt-dlp for YouTube Music playback and downloads, found next to strawberry.exe.
+  File /nonfatal "yt-dlp.exe"
   File "strawberry.ico"
   File "sqlite3.exe"
   File "gst-launch-1.0.exe"
@@ -815,6 +817,7 @@ Section "Uninstall"
   ; Delete all the files
 
   Delete "$INSTDIR\strawberry.exe"
+  Delete "$INSTDIR\yt-dlp.exe"
   Delete "$INSTDIR\strawberry.ico"
   Delete "$INSTDIR\sqlite3.exe"
   Delete "$INSTDIR\gst-launch-1.0.exe"
