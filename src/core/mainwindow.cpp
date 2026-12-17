@@ -1185,6 +1185,9 @@ MainWindow::MainWindow(Application *app,
       }
     };
     callbacks.cover_manager = [this]() { ShowCoverManager(); };
+#ifdef HAVE_YOUTUBEMUSIC
+    callbacks.open_youtube_settings = [this]() { settings_dialog_->OpenAtPage(SettingsDialog::Page::YouTubeMusic); };
+#endif
     new RyTunes::MainWindowShell(this, ui_, app_, views, callbacks);
   }
 

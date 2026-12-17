@@ -73,6 +73,12 @@ class Library : public QObject {
 
   // The cover at this size, a placeholder until it's loaded; CoverLoaded is emitted when it is.
   QPixmap Cover(const QString &album_key, const int size);
+  // The cover of a song outside the collection (YouTube Music results), keyed by its art URL.
+  QPixmap SongCover(const Song &song, const int size);
+  static QString SongCoverKey(const Song &song);
+  // Whether a YouTube video was downloaded into the collection.
+  bool HasYouTubeVideo(const QString &video_id) const { return youtube_ids_.contains(video_id); }
+  static QString YouTubeVideoId(const Song &song);
   // A round artist image: the cover of the artist's newest album.
   QPixmap ArtistImage(const QString &name, const int size);
 
@@ -103,7 +109,8 @@ class Library : public QObject {
   QHash<QString, QImage> covers_;  // Loaded covers by album key, at the size they were loaded.
   QSet<QString> no_cover_;
   QHash<quint64, QString> pending_;  // Cover loader id -> album key.
-  QHash<QString, QPixmap> scaled_;  // "key/size/round" -> pixmap.
+  QHash<QString, QPixmap> scaled_;
+  QSet<QString> youtube_ids_;  // "key/size/round" -> pixmap.
 };
 
 }  // namespace RyTunes

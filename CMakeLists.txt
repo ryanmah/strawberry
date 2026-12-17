@@ -552,6 +552,7 @@ set(SOURCES
   src/rytunes/rytuneslibrary.cpp
   src/rytunes/rytunesbrowse.cpp
   src/rytunes/rytunespages.cpp
+  src/rytunes/rytunesnowplaying.cpp
   src/core/iconmapper.cpp
   src/core/scopedflag.cpp
   src/core/scopedtransaction.cpp
@@ -977,6 +978,7 @@ set(HEADERS
   src/rytunes/rytuneslibrary.h
   src/rytunes/rytunesbrowse.h
   src/rytunes/rytunespages.h
+  src/rytunes/rytunesnowplaying.h
   src/core/application.h
   src/core/player.h
   src/core/playerinterface.h
@@ -1791,8 +1793,10 @@ if(HAVE_YOUTUBEMUSIC)
     src/youtubemusic/youtubemusicytdlp.cpp
     src/youtubemusic/youtubemusicdownloader.cpp
     src/settings/youtubemusicsettingspage.cpp
+    src/rytunes/rytunesyoutubepage.cpp
   )
   list(APPEND HEADERS
+    src/rytunes/rytunesyoutubepage.h
     src/youtubemusic/youtubemusicservice.h
     src/youtubemusic/youtubemusicurlhandler.h
     src/youtubemusic/youtubemusicrequest.h

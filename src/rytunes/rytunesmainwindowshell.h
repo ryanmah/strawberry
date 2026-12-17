@@ -55,6 +55,7 @@ class AlbumPage;
 class ArtistPage;
 class ArtistsPage;
 class TracksPage;
+class NowPlayingPage;
 
 // Rearranges the Strawberry main window into the ryTunes layout when the ryTunes Dark theme is active:
 // the sidebar on the left, a top bar with back, forward and search, the collection pane and the playlist, and the player bar at the bottom.
@@ -83,6 +84,7 @@ class MainWindowShell : public QObject, public BrowseHost {
     std::function<void(const SongList&)> transcode;
     std::function<void(const SongList&)> organize;
     std::function<void()> cover_manager;
+    std::function<void()> open_youtube_settings;
   };
 
   explicit MainWindowShell(QMainWindow *window, Ui_MainWindow *ui, Application *app, const Views &views, const Callbacks &callbacks);
@@ -147,6 +149,8 @@ class MainWindowShell : public QObject, public BrowseHost {
   ArtistPage *artist_page_;
   ArtistsPage *artists_page_;
   TracksPage *tracks_page_;
+  NowPlayingPage *now_playing_page_;
+  BrowsePage *youtube_page_;
 
   QStringList history_;
   int history_index_;

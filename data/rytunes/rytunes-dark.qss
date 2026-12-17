@@ -385,3 +385,22 @@ QListView#rtAlbumGrid::item, QListView#rtAlbumGrid::item:selected, QListView#rtA
 QWidget#rtArtistList { background: #0B0B0D; border-right: 1px solid #18181B; }
 QListWidget#rtArtistListView { background: transparent; border: none; outline: none; }
 QListWidget#rtArtistListView::item, QListWidget#rtArtistListView::item:selected, QListWidget#rtArtistListView::item:hover { background: transparent; }
+
+/* Now Playing (RyTunes::NowPlayingPage) */
+QPushButton#rtGreyLink { background: transparent; border: none; padding: 0; min-height: 0; color: #A6A6AD; text-align: left; }
+QPushButton#rtGreyLink:hover { color: #FFFFFF; text-decoration: underline; }
+QLabel#rtLyricLine { background: transparent; color: #FFFFFF; }
+QLabel#rtLyricLine[state="inactive"] { color: #5E5E66; }
+QLabel#rtLyricLine[state="inactive"]:hover { color: #A6A6AD; }
+QLabel#rtLyricLine[state="current"] { color: #FFFFFF; }
+QLabel#rtLyricLine[state="plain"] { color: #E6E6EA; }
+QLabel#rtLyricLine[state="message"] { color: #8A8A92; }
+
+/* YouTube Music (RyTunes::YouTubePage) */
+QFrame#rtDownloadsPanel { background: #0E0E10; border: 1px solid #1C1C20; border-radius: 10px; }
+QFrame#rtDownloadsPanel QLabel { background: transparent; }
+QFrame#rtResultCard { background: #0E0E10; border: 1px solid #1C1C20; border-radius: 8px; }
+QFrame#rtResultCard QLabel { background: transparent; border: none; }
+QFrame#rtProgressTrack { background: #2A2A2F; border: none; border-radius: 1px; }
+QFrame#rtProgressFill { background: #FF3B4E; border: none; border-radius: 1px; }
+QLabel#rtAccentText, QLabel#rtErrorText { color: #FF6B78; background: transparent; }

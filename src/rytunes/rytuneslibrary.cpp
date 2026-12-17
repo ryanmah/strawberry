@@ -23,6 +23,7 @@
 #include <QLinearGradient>
 #include <QImage>
 #include <QStringList>
+#include <QRegularExpression>
 
 #include "core/application.h"
 #include "collection/collectionbackend.h"
@@ -126,6 +127,12 @@ void Library::Reload() {
   songs_ = app_->collection_backend()->GetAllSongs();
   songs_.erase(std::remove_if(songs_.begin(), songs_.end(), [](const Song &song) { return song.unavailable(); }), songs_.end());
 
+  youtube_ids_.clear();
+  for (const Song &song : std::as_const(songs_)) {
+    const QString video_id = YouTubeVideoId(song);
+    if (!video_id.isEmpty()) youtube_ids_.insert(video_id);
+  }
+
   albums_.clear();
   album_index_.clear();
   for (const Song &song : std::as_const(songs_)) {
@@ -177,8 +184,11 @@ void Library::Reload() {
     artist.track_count += static_cast<int>(album.songs.count());
   }
 
-  // Covers may have changed with the songs, they're loaded again when drawn.
-  covers_.clear();
+  // Covers may have changed with the songs, they're loaded again when drawn. Covers of YouTube results stay.
+  for (auto it = covers_.begin(); it != covers_.end();) {
+    if (it.key().startsWith(u"song:"_s)) ++it;
+    else it = covers_.erase(it);
+  }
   no_cover_.clear();
   scaled_.clear();
   pending_.clear();
@@ -250,6 +260,42 @@ QPixmap Library::Cover(const QString &album_key, const int size) {
   QPixmap placeholder = Placeholder(a ? a->title + a->artist : album_key, size);
   if (no_cover_.contains(album_key)) scaled_.insert(cache_key, placeholder);
   return placeholder;
+
+}
+
+QString Library::YouTubeVideoId(const Song &song) {
+
+  // The downloader writes https://music.youtube.com/watch?v=ID to the comment.
+  const QString comment = song.comment();
+  const qsizetype pos = comment.indexOf("watch?v="_L1);
+  if (pos < 0) return QString();
+  QString id = comment.mid(pos + 8);
+  const qsizetype end = id.indexOf(QRegularExpression(u"[^A-Za-z0-9_-]"_s));
+  if (end >= 0) id.truncate(end);
+  return id;
+
+}
+
+QString Library::SongCoverKey(const Song &song) {
+  const QUrl url = song.art_automatic().isEmpty() ? song.art_manual() : song.art_automatic();
+  return u"song:"_s + (url.isEmpty() ? song.album() + song.artist() : url.toString());
+}
+
+QPixmap Library::SongCover(const Song &song, const int size) {
+
+  const QString key = SongCoverKey(song);
+  const QString cache_key = key + u'/' + QString::number(size);
+  if (const auto it = scaled_.constFind(cache_key); it != scaled_.constEnd()) return it.value();
+  if (const auto it = covers_.constFind(key); it != covers_.constEnd()) {
+    QPixmap pixmap = QPixmap::fromImage(it.value().scaled(size, size, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+    scaled_.insert(cache_key, pixmap);
+    return pixmap;
+  }
+  if (!no_cover_.contains(key) && !pending_.values().contains(key) && (!song.art_automatic().isEmpty() || !song.art_manual().isEmpty())) {
+    AlbumCoverLoaderOptions options(AlbumCoverLoaderOptions::Option::ScaledImage, QSize(kCoverLoadSize, kCoverLoadSize), 1.0, AlbumCoverLoaderOptions::LoadTypes());
+    pending_.insert(app_->albumcover_loader()->LoadImageAsync(options, song), key);
+  }
+  return Placeholder(song.album() + song.artist(), size);
 
 }
 

@@ -16,6 +16,8 @@
  *
  */
 
+#include "config.h"
+
 #include <QAction>
 #include <QContextMenuEvent>
 #include <QCoreApplication>
@@ -42,6 +44,12 @@
 #include "collection/collectionbackend.h"
 #include "rytuneslibrary.h"
 #include "rytunespages.h"
+#include "rytunesnowplaying.h"
+#ifdef HAVE_YOUTUBEMUSIC
+#  include "streaming/streamingservices.h"
+#  include "youtubemusic/youtubemusicservice.h"
+#  include "rytunesyoutubepage.h"
+#endif
 #include "core/player.h"
 #include "core/settings.h"
 #include "core/mimedata.h"
@@ -130,6 +138,8 @@ MainWindowShell::MainWindowShell(QMainWindow *window, Ui_MainWindow *ui, Applica
       artist_page_(nullptr),
       artists_page_(nullptr),
       tracks_page_(nullptr),
+      now_playing_page_(nullptr),
+      youtube_page_(nullptr),
       history_index_(-1),
       navigating_(false) {
 
@@ -258,8 +268,11 @@ void MainWindowShell::BuildLayout() {
 
   QObject::connect(&*app_->playlist_manager(), &PlaylistManager::CurrentSongChanged, player_bar_, &PlayerBar::SongChanged);
   QObject::connect(&*app_->current_albumcover_loader(), &CurrentAlbumCoverLoader::AlbumCoverLoaded, player_bar_, &PlayerBar::AlbumCoverLoaded);
-  QObject::connect(player_bar_, &PlayerBar::ShowNowPlaying, this, [this]() { ShowView(views_.context, u"nowplaying"_s); });
-  QObject::connect(player_bar_, &PlayerBar::ShowLyrics, this, [this]() { ShowView(views_.context, u"nowplaying"_s); });
+  QObject::connect(player_bar_, &PlayerBar::ShowNowPlaying, this, [this]() { ItemActivated(u"nowplaying"_s); });
+  QObject::connect(player_bar_, &PlayerBar::ShowLyrics, this, [this]() {
+    now_playing_page_->ShowTab(NowPlayingPage::Tab::Lyrics);
+    ItemActivated(u"nowplaying"_s);
+  });
   QObject::connect(player_bar_, &PlayerBar::ShowQueue, this, [this]() { ShowView(views_.queue, u"queue"_s); });
   QObject::connect(player_bar_, &PlayerBar::ShowOutputSettings, this, [this]() { if (callbacks_.open_output_settings) callbacks_.open_output_settings(); });
 
@@ -293,7 +306,14 @@ void MainWindowShell::BuildLayout() {
   artist_page_ = new ArtistPage(this, pages_);
   artists_page_ = new ArtistsPage(this, pages_);
   tracks_page_ = new TracksPage(this, pages_);
-  for (QWidget *page : {static_cast<QWidget*>(albums_page_), static_cast<QWidget*>(album_page_), static_cast<QWidget*>(artist_page_), static_cast<QWidget*>(artists_page_), static_cast<QWidget*>(tracks_page_)}) {
+  now_playing_page_ = new NowPlayingPage(this, pages_);
+#ifdef HAVE_YOUTUBEMUSIC
+  if (SharedPtr<YouTubeMusicService> youtube = app_->streaming_services()->Service<YouTubeMusicService>()) {
+    youtube_page_ = new YouTubePage(this, youtube, [this]() { if (callbacks_.open_youtube_settings) callbacks_.open_youtube_settings(); }, pages_);
+    pages_->addWidget(youtube_page_);
+  }
+#endif
+  for (QWidget *page : {static_cast<QWidget*>(albums_page_), static_cast<QWidget*>(album_page_), static_cast<QWidget*>(artist_page_), static_cast<QWidget*>(artists_page_), static_cast<QWidget*>(tracks_page_), static_cast<QWidget*>(now_playing_page_)}) {
     pages_->addWidget(page);
   }
   content->addWidget(pages_, 1);
@@ -542,7 +562,8 @@ void MainWindowShell::PlaySongs(const SongList &songs, const int start, const bo
   if (songs.isEmpty() || !callbacks_.add_to_playlist) return;
   SongMimeData *data = new SongMimeData;
   data->songs = songs;
-  data->backend = app_->collection_backend();
+  // Only collection songs become collection playlist items, YouTube results are streamed.
+  if (songs.first().source() == Song::Source::Collection) data->backend = app_->collection_backend();
   data->clear_first_ = true;
   data->override_user_settings_ = true;
   callbacks_.add_to_playlist(data);
@@ -624,7 +645,8 @@ void MainWindowShell::ItemActivated(const QString &key) {
     ShowPage(artist_page_, key, u"artists"_s);
   }
   else if (key == "youtubemusic"_L1) {
-    ShowView(callbacks_.streaming_views().value(Song::Source::YouTubeMusic), key);
+    if (youtube_page_) ShowPage(youtube_page_, key, key);
+    else ShowView(callbacks_.streaming_views().value(Song::Source::YouTubeMusic), key);
   }
   else if (key.startsWith("streaming:"_L1)) {
     ShowView(callbacks_.streaming_views().value(Song::SourceFromText(key.mid(10))), key);
@@ -642,7 +664,7 @@ void MainWindowShell::ItemActivated(const QString &key) {
     ShowView(views_.devices, key);
   }
   else if (key == "nowplaying"_L1) {
-    ShowView(views_.context, key);
+    ShowPage(now_playing_page_, key, QString());
   }
   else if (key == "queue"_L1) {
     ShowView(views_.queue, key);

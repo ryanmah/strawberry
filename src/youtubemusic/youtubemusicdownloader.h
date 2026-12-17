@@ -64,6 +64,9 @@ class YouTubeMusicDownloader : public QObject {
   void SetOptions(const Options &options) { options_ = options; }
 
   void Download(const SongList &songs);
+  const Options &options() const { return options_; }
+  // Where songs are saved: the set directory, or the first collection directory.
+  QString DownloadDirectory() const;
   void CancelAll();
 
   // The path without extension for a downloaded song, relative to the download directory, public for the tests.
@@ -73,6 +76,10 @@ class YouTubeMusicDownloader : public QObject {
  Q_SIGNALS:
   void Error(const QString &error);
   void DownloadsFinished(const int downloaded, const int skipped, const int failed);
+  // Per song, by video id, for the ryTunes downloads panel.
+  void SongQueued(const Song &song);
+  void SongProgress(const QString &video_id, const int percent);
+  void SongFinished(const QString &video_id, const bool success);
 
  private:
   struct Job {
@@ -82,7 +89,6 @@ class YouTubeMusicDownloader : public QObject {
     QString output;
   };
 
-  QString DownloadDirectory() const;
   void StartJobs();
   void StartJob(Job *job);
   void JobOutput(Job *job);

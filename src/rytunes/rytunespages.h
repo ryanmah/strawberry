@@ -53,6 +53,7 @@ class BrowsePage : public QWidget {
   explicit BrowsePage(BrowseHost *host, QWidget *parent = nullptr);
   virtual bool can_filter() const { return false; }
   virtual void SetFilter(const QString &text) { Q_UNUSED(text) }
+  Library *library() const { return library_; }
 
  protected:
   BrowseHost *host_;

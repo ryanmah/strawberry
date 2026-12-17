@@ -92,6 +92,8 @@ class YouTubeMusicService : public StreamingService {
 
   SharedPtr<NetworkAccessManager> network() const { return network_; }
 
+  YouTubeMusicDownloader *downloader() const { return downloader_; }
+
  Q_SIGNALS:
   void DownloadError(const QString &error);
   void DownloadsFinished(const int downloaded, const int skipped, const int failed);

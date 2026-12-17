@@ -70,6 +70,9 @@ YouTubeMusicDownloader::~YouTubeMusicDownloader() {
 
 void YouTubeMusicDownloader::CancelAll() {
 
+  // The cancelled songs are finished without success for whoever shows them.
+  for (const Job *job : std::as_const(queue_)) Q_EMIT SongFinished(job->song.song_id(), false);
+  for (const Job *job : std::as_const(running_)) Q_EMIT SongFinished(job->song.song_id(), false);
   qDeleteAll(queue_);
   queue_.clear();
   for (Job *job : std::as_const(running_)) {
@@ -169,6 +172,7 @@ void YouTubeMusicDownloader::Download(const SongList &songs) {
     job->base_path = QDir(directory).filePath(RelativeBasePath(song));
     queued_video_ids_.insert(song.song_id());
     queue_.enqueue(job);
+    Q_EMIT SongQueued(song);
     ++total_;
   }
 
@@ -241,6 +245,12 @@ void YouTubeMusicDownloader::JobOutput(Job *job) {
     const QString line = QString::fromUtf8(job->process->readLine()).trimmed();
     if (line.startsWith(QLatin1String(kFilePrefix))) {
       job->output = line.mid(static_cast<qint64>(qstrlen(kFilePrefix)));
+    }
+    else if (line.startsWith(QLatin1String(kProgressPrefix))) {
+      // " 62.3%"
+      bool ok = false;
+      const double percent = line.mid(static_cast<qint64>(qstrlen(kProgressPrefix))).remove(u'%').trimmed().toDouble(&ok);
+      if (ok) Q_EMIT SongProgress(job->song.song_id(), qBound(0, static_cast<int>(percent), 100));
     }
   }
 
@@ -375,9 +385,8 @@ void YouTubeMusicDownloader::JobFailed(Job *job, const QString &error) {
 
 void YouTubeMusicDownloader::JobDone(Job *job, const bool success) {
 
-  Q_UNUSED(success)
-
   if (!running_.contains(job)) return;
+  Q_EMIT SongFinished(job->song.song_id(), success);
   running_.removeAll(job);
   queued_video_ids_.remove(job->song.song_id());
   delete job;
