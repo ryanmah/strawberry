@@ -68,6 +68,7 @@
 #include "playlist.h"
 #include "playlistdelegates.h"
 #include "playlistheader.h"
+#include "rytunes/rytunestheme.h"
 #include "playlistview.h"
 #include "playlistfilter.h"
 #include "playlistproxystyle.h"
@@ -1365,7 +1366,8 @@ void PlaylistView::ReloadSettings() {
       cached_scaled_background_image_ = QPixmap();
       previous_background_image_ = QPixmap();
     }
-    setProperty("default_background_enabled", background_image_type_ == AppearanceSettings::BackgroundImageType::Default);
+    // ryTunes: the theme has a plain black playlist, the default faded logo is only drawn in the classic style.
+    setProperty("default_background_enabled", background_image_type_ == AppearanceSettings::BackgroundImageType::Default && !RyTunes::Theme::IsActive());
     setProperty("strawbs_background_enabled", background_image_type_ == AppearanceSettings::BackgroundImageType::Strawbs);
     Q_EMIT BackgroundPropertyChanged();
     force_background_redraw_ = true;

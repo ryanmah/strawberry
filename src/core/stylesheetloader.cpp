@@ -140,6 +140,9 @@ void StyleSheetLoader::UpdateStyleSheet(QWidget *widget, SharedPtr<StyleSheetDat
   ReplaceColor(stylesheet, u"LinkVisited"_s, palette, QPalette::LinkVisited);
   ReplaceColor(stylesheet, u"Link"_s, palette, QPalette::Link);
 
+  // Setting a stylesheet sends a palette change event when the application has a stylesheet too, so only set it when it changed, or it loops.
+  if (widget->styleSheet() == stylesheet) return;
+
   widget->setStyleSheet(stylesheet);
 
 }

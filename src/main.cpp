@@ -64,6 +64,7 @@
 #include "includes/shared_ptr.h"
 
 #include "rytunes/rytunesbranding.h"
+#include "rytunes/rytunestheme.h"
 #include "core/logging.h"
 #include "core/standardpaths.h"
 #include "core/settings.h"
@@ -321,13 +322,20 @@ int main(int argc, char *argv[]) {
 
   // QApplication always has a style, it creates the default style when it's first used.
   const QString default_style = QApplication::style()->objectName();
+  // ryTunes: the theme's stylesheet, fonts and icons, needed before the theme is applied below.
+  Q_INIT_RESOURCE(rytunes);
+  RyTunes::Theme::MigrateDefaultStyle();
   {
     Settings s;
     s.beginGroup(AppearanceSettings::kSettingsGroup);
     const QString style_name = s.value(AppearanceSettings::kStyle).toString();
     const bool dark_mode = s.value(AppearanceSettings::kDarkMode, false).toBool();
     s.endGroup();
-    if (!style_name.isEmpty() && style_name.compare("default"_L1, Qt::CaseInsensitive) != 0) {
+    // ryTunes: the ryTunes Dark theme is a style choice of its own, and the default.
+    if (RyTunes::Theme::IsThemeStyle(style_name)) {
+      RyTunes::Theme::Apply();
+    }
+    else if (style_name.compare("default"_L1, Qt::CaseInsensitive) != 0) {
       // When the style can't be created, the style is not changed, so the default style is kept.
       if (!QApplication::setStyle(style_name)) {
         qLog(Error) << "Could not set style" << style_name << "- using the default style" << default_style;

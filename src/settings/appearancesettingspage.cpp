@@ -26,6 +26,7 @@
 #include <QApplication>
 #include <QGuiApplication>
 #include <QWidget>
+#include <QMessageBox>
 #include <QStyleFactory>
 #include <QStyleHints>
 #include <QVariant>
@@ -48,6 +49,7 @@
 #include <QSpinBox>
 #include <QSettings>
 
+#include "rytunes/rytunestheme.h"
 #include "appearancesettingspage.h"
 #include "constants/appearancesettings.h"
 #include "constants/filefilterconstants.h"
@@ -77,6 +79,8 @@ AppearanceSettingsPage::AppearanceSettingsPage(SettingsDialog *dialog, SharedPtr
   ui_->setupUi(this);
   setWindowIcon(IconLoader::Load(u"view-media-visualization"_s, true, 0, 32));
 
+  // ryTunes: the ryTunes Dark theme is listed first, it's the default style.
+  ui_->combobox_style->addItem(QLatin1String(RyTunes::Theme::kStyleName), QLatin1String(RyTunes::Theme::kStyleName));
   ui_->combobox_style->addItem(u"default"_s, u"default"_s);
   const QStringList styles = QStyleFactory::keys();
   for (const QString &style : styles) {
@@ -420,6 +424,12 @@ void AppearanceSettingsPage::SetStyle(const int index, const bool apply) {
 
 void AppearanceSettingsPage::SetStyle(const QString &new_style, const bool apply) {
 
+  // ryTunes: the theme's palette, font and stylesheet are set up at startup, so switching to or from it takes effect after a restart.
+  if (apply && RyTunes::Theme::IsThemeStyle(new_style) != RyTunes::Theme::IsActive()) {
+    QMessageBox::information(this, tr("Style"), tr("The new style is used the next time ryTunes starts."));
+    return;
+  }
+
   QString current_style = QApplication::style() ? QApplication::style()->objectName() : QString();
 
   bool style_changed = false;
@@ -457,6 +467,10 @@ void AppearanceSettingsPage::SetStyle(const QString &new_style, const bool apply
 }
 
 bool AppearanceSettingsPage::ApplyStyle(const QString &current_style, const QString &new_style) {
+
+  // ryTunes: see SetStyle(), the theme is only switched at startup.
+  if (RyTunes::Theme::IsThemeStyle(new_style) != RyTunes::Theme::IsActive()) return false;
+  if (RyTunes::Theme::IsThemeStyle(new_style)) return false;
 
   QString effective_new_style = new_style;
   if (new_style.compare("default"_L1, Qt::CaseInsensitive) == 0) {

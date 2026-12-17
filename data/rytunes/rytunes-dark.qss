@@ -1,0 +1,246 @@
+/*
+ * ryTunes Dark, a TIDAL-style dark theme for ryTunes (Strawberry).
+ * Values come from the design tokens (tokens.json in the ryTunes design handoff).
+ * Backgrounds that every widget shares come from the QPalette set in RyTunes::Theme, this file styles the controls.
+ * Qt stylesheets have no text-transform or letter-spacing, the uppercase overlines and headers are done in code.
+ */
+
+/* ---------- Surfaces ---------- */
+QMainWindow, QMainWindow > QWidget#centralWidget { background: #000000; }
+QDialog { background: #0E0E10; }
+QDialog QScrollArea, QDialog QScrollArea > QWidget > QWidget { background: transparent; }
+QStackedWidget, QScrollArea { background: transparent; }
+QSplitter::handle { background: #18181B; }
+QSplitter::handle:horizontal { width: 1px; }
+QSplitter::handle:vertical { height: 1px; }
+QFrame[frameShape="4"], QFrame[frameShape="5"] { color: #18181B; }  /* HLine, VLine */
+
+QToolTip {
+  background: #141417; color: #FFFFFF; border: 1px solid #26262B; border-radius: 6px; padding: 6px 8px; font-size: 12px;
+}
+
+/* ---------- Menu bar and menus ---------- */
+QMenuBar { background: #000000; color: #A6A6AD; border-bottom: 1px solid #18181B; padding: 2px 6px; }
+QMenuBar::item { background: transparent; padding: 6px 10px; border-radius: 6px; }
+QMenuBar::item:selected, QMenuBar::item:pressed { background: #141417; color: #FFFFFF; }
+
+QMenu { background: #141417; color: #E6E6EA; border: 1px solid #26262B; border-radius: 10px; padding: 6px; }
+QMenu::item { padding: 7px 28px 7px 12px; border-radius: 6px; background: transparent; }
+QMenu::item:selected { background: #1C1C20; color: #FFFFFF; }
+QMenu::item:disabled { color: #5E5E66; }
+QMenu::icon { padding-left: 10px; }
+QMenu::separator { height: 1px; background: #26262B; margin: 6px 4px; }
+QMenu::right-arrow { image: url(:/rytunes/controls/chevron-right.png); width: 12px; height: 12px; }
+QMenu::indicator { width: 18px; height: 18px; padding-left: 6px; }
+QMenu::indicator:non-exclusive:unchecked { image: url(:/rytunes/controls/check-off.png); }
+QMenu::indicator:non-exclusive:checked { image: url(:/rytunes/controls/check-on.png); }
+QMenu::indicator:exclusive:unchecked { image: url(:/rytunes/controls/radio-off.png); }
+QMenu::indicator:exclusive:checked { image: url(:/rytunes/controls/radio-on.png); }
+
+/* ---------- Text inputs ---------- */
+QLineEdit {
+  background: #141417; color: #FFFFFF; border: 1px solid #26262B; border-radius: 8px;
+  padding: 0 10px; min-height: 30px; selection-background-color: #FF3B4E; selection-color: #FFFFFF;
+}
+QLineEdit:focus { border-color: #FF3B4E; }
+QLineEdit:disabled { color: #5E5E66; background: #0E0E10; }
+QLineEdit[readOnly="true"] { background: #0E0E10; }
+
+QTextEdit, QPlainTextEdit, QTextBrowser {
+  background: #141417; color: #FFFFFF; border: 1px solid #26262B; border-radius: 8px; padding: 6px;
+  selection-background-color: #FF3B4E; selection-color: #FFFFFF;
+}
+QTextEdit:focus, QPlainTextEdit:focus { border-color: #FF3B4E; }
+
+/* ---------- Buttons ---------- */
+QPushButton {
+  background: #1C1C20; color: #FFFFFF; border: 2px solid transparent; border-radius: 17px;
+  min-height: 30px; padding: 0 16px; font-weight: 600;
+}
+QPushButton:hover { background: #2A2A2F; }
+QPushButton:pressed { background: #26262B; }
+QPushButton:focus { border-color: #FF3B4E; }
+QPushButton:checked { background: #FFFFFF; color: #000000; }
+QPushButton:disabled { color: #5E5E66; background: #141417; }
+QPushButton:default, QPushButton[primary="true"] { background: #FFFFFF; color: #000000; font-weight: 700; }
+QPushButton:default:hover, QPushButton[primary="true"]:hover { background: #E6E6EA; }
+QPushButton:default:disabled, QPushButton[primary="true"]:disabled { background: #3A3A40; color: #8A8A92; }
+QPushButton::menu-indicator { image: url(:/rytunes/controls/chevron-down.png); subcontrol-position: right center; right: 10px; }
+QPushButton[text=""] { padding: 0 8px; }
+
+QToolButton { background: transparent; color: #A6A6AD; border: 2px solid transparent; border-radius: 8px; padding: 4px; }
+QToolButton:hover { color: #FFFFFF; background: #141417; }
+QToolButton:pressed { background: #1C1C20; }
+QToolButton:checked { color: #FF3B4E; background: #141417; }
+QToolButton:focus { border-color: #FF3B4E; }
+QToolButton:disabled { color: #5E5E66; }
+QToolButton::menu-indicator { image: none; }
+QToolButton::menu-button { border: none; width: 14px; }
+QToolButton::menu-arrow { image: url(:/rytunes/controls/chevron-down.png); }
+
+QDialogButtonBox { background: transparent; }
+QDialogButtonBox QPushButton { min-width: 72px; }
+
+/* ---------- Combo boxes and spin boxes ---------- */
+QComboBox {
+  background: #141417; color: #FFFFFF; border: 1px solid #26262B; border-radius: 8px;
+  min-height: 30px; padding: 0 30px 0 10px;
+}
+QComboBox:hover { border-color: #3A3A40; }
+QComboBox:focus { border-color: #FF3B4E; }
+QComboBox:disabled { color: #5E5E66; background: #0E0E10; }
+QComboBox:editable { padding-left: 0; }
+QComboBox::drop-down { border: none; width: 28px; subcontrol-origin: padding; subcontrol-position: center right; }
+QComboBox::down-arrow { image: url(:/rytunes/controls/chevron-down.png); width: 12px; height: 12px; }
+QComboBox::down-arrow:on { image: url(:/rytunes/controls/chevron-up.png); }
+QComboBox QAbstractItemView {
+  background: #141417; color: #E6E6EA; border: 1px solid #26262B; border-radius: 8px; padding: 4px;
+  selection-background-color: #1C1C20; selection-color: #FFFFFF; outline: 0;
+}
+QComboBox QAbstractItemView::item { min-height: 28px; padding: 0 8px; border-radius: 6px; }
+
+QSpinBox, QDoubleSpinBox, QDateTimeEdit, QTimeEdit {
+  background: #141417; color: #FFFFFF; border: 1px solid #26262B; border-radius: 8px;
+  min-height: 30px; padding: 0 26px 0 10px; selection-background-color: #FF3B4E;
+}
+QSpinBox:focus, QDoubleSpinBox:focus, QDateTimeEdit:focus { border-color: #FF3B4E; }
+QSpinBox:disabled, QDoubleSpinBox:disabled { color: #5E5E66; background: #0E0E10; }
+QSpinBox::up-button, QDoubleSpinBox::up-button, QDateTimeEdit::up-button {
+  subcontrol-origin: border; subcontrol-position: top right; width: 22px; border: none; background: transparent; margin-top: 3px; margin-right: 3px;
+}
+QSpinBox::down-button, QDoubleSpinBox::down-button, QDateTimeEdit::down-button {
+  subcontrol-origin: border; subcontrol-position: bottom right; width: 22px; border: none; background: transparent; margin-bottom: 3px; margin-right: 3px;
+}
+QSpinBox::up-button:hover, QSpinBox::down-button:hover, QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover { background: #1C1C20; border-radius: 4px; }
+QSpinBox::up-arrow, QDoubleSpinBox::up-arrow, QDateTimeEdit::up-arrow { image: url(:/rytunes/controls/chevron-up.png); width: 12px; height: 12px; }
+QSpinBox::down-arrow, QDoubleSpinBox::down-arrow, QDateTimeEdit::down-arrow { image: url(:/rytunes/controls/chevron-down.png); width: 12px; height: 12px; }
+
+/* ---------- Check boxes are toggle switches, radios are accent rings ---------- */
+QCheckBox, QRadioButton { spacing: 10px; background: transparent; color: #FFFFFF; }
+QCheckBox:disabled, QRadioButton:disabled { color: #5E5E66; }
+QCheckBox::indicator { width: 38px; height: 22px; }
+QCheckBox::indicator:unchecked { image: url(:/rytunes/controls/switch-off.png); }
+QCheckBox::indicator:checked { image: url(:/rytunes/controls/switch-on.png); }
+QCheckBox::indicator:indeterminate { image: url(:/rytunes/controls/switch-on-disabled.png); }
+QCheckBox::indicator:unchecked:disabled { image: url(:/rytunes/controls/switch-off-disabled.png); }
+QCheckBox::indicator:checked:disabled { image: url(:/rytunes/controls/switch-on-disabled.png); }
+QCheckBox:focus, QRadioButton:focus { color: #FFFFFF; }
+QRadioButton::indicator { width: 18px; height: 18px; }
+QRadioButton::indicator:unchecked { image: url(:/rytunes/controls/radio-off.png); }
+QRadioButton::indicator:checked { image: url(:/rytunes/controls/radio-on.png); }
+QRadioButton::indicator:unchecked:disabled { image: url(:/rytunes/controls/radio-off-disabled.png); }
+QRadioButton::indicator:checked:disabled { image: url(:/rytunes/controls/radio-on-disabled.png); }
+
+/* ---------- Group boxes are cards ---------- */
+QGroupBox {
+  background: #0E0E10; border: 1px solid #1C1C20; border-radius: 10px;
+  margin-top: 30px; padding: 14px 18px 12px 18px; font-weight: 700;
+}
+QGroupBox::title {
+  subcontrol-origin: margin; subcontrol-position: top left; left: 2px; top: 0; padding: 0 0 8px 0;
+  color: #FFFFFF; font-size: 15px; font-weight: 700; background: transparent;
+}
+QGroupBox QLabel, QGroupBox QCheckBox, QGroupBox QRadioButton { font-weight: 500; }
+QGroupBox::indicator { width: 38px; height: 22px; }
+QGroupBox::indicator:unchecked { image: url(:/rytunes/controls/switch-off.png); }
+QGroupBox::indicator:checked { image: url(:/rytunes/controls/switch-on.png); }
+
+QLabel { background: transparent; }
+QLabel:disabled { color: #5E5E66; }
+
+/* ---------- Item views: playlist, collection, lists ---------- */
+QAbstractItemView {
+  background: #000000; alternate-background-color: #000000; color: #FFFFFF;
+  border: none; outline: 0; selection-background-color: #1C1C20; selection-color: #FFFFFF;
+}
+QDialog QAbstractItemView { background: #0B0B0D; alternate-background-color: #0B0B0D; border: 1px solid #1C1C20; border-radius: 8px; }
+QTreeView, QListView, QTableView { show-decoration-selected: 1; }
+QTreeView::item, QListView::item, QTableView::item { padding: 3px 4px; border: none; }
+QTreeView::item:hover, QListView::item:hover, QTableView::item:hover { background: #0B0B0D; }
+QTreeView::item:selected, QListView::item:selected, QTableView::item:selected { background: #1C1C20; color: #FFFFFF; }
+QTreeView::item:selected:!active, QListView::item:selected:!active { background: #141417; }
+QTreeView::branch { background: transparent; }
+QTreeView::branch:has-children:!has-siblings:closed, QTreeView::branch:closed:has-children:has-siblings { image: url(:/rytunes/controls/chevron-right.png); }
+QTreeView::branch:open:has-children:!has-siblings, QTreeView::branch:open:has-children:has-siblings { image: url(:/rytunes/controls/chevron-down.png); }
+QAbstractItemView::indicator { width: 18px; height: 18px; }
+QAbstractItemView::indicator:unchecked { image: url(:/rytunes/controls/check-off.png); }
+QAbstractItemView::indicator:checked { image: url(:/rytunes/controls/check-on.png); }
+QAbstractItemView::indicator:indeterminate { image: url(:/rytunes/controls/check-partial.png); }
+
+QHeaderView { background: transparent; border: none; }
+QHeaderView::section {
+  background: transparent; color: #8A8A92; border: none; border-bottom: 1px solid #1E1E22;
+  padding: 6px 4px; font-size: 11px; font-weight: 700;
+}
+QHeaderView::section:hover { color: #FFFFFF; }
+QHeaderView::up-arrow { image: url(:/rytunes/controls/chevron-up.png); width: 12px; height: 12px; subcontrol-position: center right; right: 4px; }
+QHeaderView::down-arrow { image: url(:/rytunes/controls/chevron-down.png); width: 12px; height: 12px; subcontrol-position: center right; right: 4px; }
+QTableCornerButton::section { background: transparent; border: none; }
+
+/* ---------- Scroll bars ---------- */
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
+QScrollBar::handle:vertical { background: #2A2A2F; border-radius: 3px; min-height: 40px; }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 2px; }
+QScrollBar::handle:horizontal { background: #2A2A2F; border-radius: 3px; min-width: 40px; }
+QScrollBar::handle:hover { background: #3A3A40; }
+QScrollBar::add-line, QScrollBar::sub-line { background: none; border: none; width: 0; height: 0; }
+QScrollBar::add-page, QScrollBar::sub-page { background: none; }
+
+/* ---------- Sliders: seek and volume, the handle is always visible ---------- */
+QSlider { background: transparent; min-height: 20px; }
+QSlider::groove:horizontal { height: 3px; background: #2A2A2F; border-radius: 1px; }
+QSlider::sub-page:horizontal { background: #FFFFFF; border-radius: 1px; }
+QSlider::add-page:horizontal { background: #2A2A2F; border-radius: 1px; }
+QSlider::handle:horizontal {
+  background: #FFFFFF; width: 12px; height: 12px; margin: -7px -3px;
+  border: 3px solid rgba(255, 255, 255, 36); border-radius: 9px; background-clip: padding;
+}
+QSlider::handle:horizontal:hover { border-color: rgba(255, 255, 255, 60); }
+QSlider::sub-page:horizontal:disabled { background: #3A3A40; }
+QSlider::handle:horizontal:disabled { background: #5E5E66; border-color: transparent; }
+QSlider::groove:vertical { width: 3px; background: #2A2A2F; border-radius: 1px; }
+QSlider::add-page:vertical { background: #FFFFFF; border-radius: 1px; }
+QSlider::sub-page:vertical { background: #2A2A2F; border-radius: 1px; }
+QSlider::handle:vertical { background: #FFFFFF; width: 12px; height: 12px; margin: -3px -7px; border: 3px solid rgba(255, 255, 255, 36); border-radius: 9px; }
+QSlider[accent="true"]::sub-page:horizontal { background: #FF3B4E; }
+
+QProgressBar {
+  background: #2A2A2F; border: none; border-radius: 3px; min-height: 6px; max-height: 6px; text-align: center; color: transparent;
+}
+QProgressBar::chunk { background: #FF3B4E; border-radius: 3px; }
+
+/* ---------- Tabs are pills ---------- */
+QTabWidget::pane { border: none; background: transparent; top: 6px; }
+QTabWidget::tab-bar { left: 0; }
+QTabBar { background: transparent; qproperty-drawBase: 0; }
+QTabBar::tab {
+  background: #141417; color: #CFCFD4; border: 2px solid transparent; border-radius: 15px;
+  min-height: 26px; padding: 0 14px; margin: 4px 6px 4px 0; font-weight: 600;
+}
+QTabBar::tab:selected { background: #FFFFFF; color: #000000; }
+QTabBar::tab:hover:!selected { background: #1C1C20; color: #FFFFFF; }
+QTabBar::tab:focus { border-color: #FF3B4E; }
+QTabBar::close-button { image: url(:/rytunes/icons/close.png); subcontrol-position: right; }
+QTabBar::close-button:hover { background: #2A2A2F; border-radius: 4px; }
+QTabBar::scroller { width: 24px; }
+QTabBar QToolButton { background: #141417; border-radius: 12px; }
+
+/* ---------- Status bar ---------- */
+QStatusBar { background: #000000; color: #8A8A92; border-top: 1px solid #18181B; }
+QStatusBar::item { border: none; }
+QSizeGrip { background: transparent; }
+
+/* ---------- Settings dialog ---------- */
+QDialog#SettingsDialog QTreeWidget#list {
+  background: #0B0B0D; border: none; border-right: 1px solid #1C1C20; border-radius: 0; padding: 6px;
+}
+QDialog#SettingsDialog QTreeWidget#list::item { padding: 6px 8px; border-radius: 6px; color: #A6A6AD; }
+QDialog#SettingsDialog QTreeWidget#list::item:hover { background: #141417; color: #FFFFFF; }
+QDialog#SettingsDialog QTreeWidget#list::item:selected { background: #1C1C20; color: #FFFFFF; }
+QDialog#SettingsDialog QTreeWidget#list::branch { background: transparent; border: none; image: none; }
+QDialog#SettingsDialog QTreeWidget#list::branch:selected { background: transparent; }
+QDialog#SettingsDialog QLabel#title { font-size: 28px; font-weight: 800; color: #FFFFFF; padding: 8px 0 4px 0; }
+
+/* Dialog buttons: text-only pills in Cancel, Apply, OK order (GNOME layout), the default button is the white one. */
+QDialogButtonBox { dialogbuttonbox-buttons-have-icons: 0; button-layout: 3; }
+QDialog#SettingsDialog QTreeWidget#list { show-decoration-selected: 0; }

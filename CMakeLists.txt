@@ -543,6 +543,7 @@ set(SOURCES
   src/core/urlhandlers.cpp
   src/core/iconloader.cpp
   src/rytunes/rytunesbranding.cpp
+  src/rytunes/rytunestheme.cpp
   src/core/iconmapper.cpp
   src/core/scopedflag.cpp
   src/core/scopedtransaction.cpp
@@ -1810,7 +1811,7 @@ endif()
 
 qt_wrap_cpp(SOURCES ${HEADERS})
 qt_wrap_ui(SOURCES ${UI})
-qt_add_resources(SOURCES data/data.qrc data/icons.qrc)
+qt_add_resources(SOURCES data/data.qrc data/icons.qrc data/rytunes.qrc)
 
 add_library(strawberry_lib STATIC ${SOURCES})
 
