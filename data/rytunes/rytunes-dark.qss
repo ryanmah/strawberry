@@ -330,3 +330,12 @@ QDialog#SettingsDialog QWidget#rtSettingsFooter QPushButton { min-width: 64px; }
 /* Dialog fields (Add stream and friends) */
 QLabel#rtFieldLabel { font-weight: 700; color: #FFFFFF; font-size: 14px; }
 QLabel#rtHelpText { color: #8A8A92; font-size: 13px; }
+
+/* Transcode music (RyTunes::TranscodeDialogStyler) */
+QLabel#rtOverline { color: #8A8A92; background: transparent; }
+QGroupBox#rtPlainGroup { background: transparent; border: none; margin: 0; padding: 0; }
+QFrame#rtDropZone { background: transparent; border: 1px dashed #3A3A40; border-radius: 10px; }
+QFrame#rtDropZone:hover, QFrame#rtDropZone[dragging="true"] { border-color: #FF3B4E; background: rgba(255, 59, 78, 10); }
+QFrame#rtDropZone QLabel { border: none; background: transparent; }
+QLabel#rtDropTitle { color: #FFFFFF; font-size: 15px; font-weight: 700; }
+QGroupBox#rtCard { margin-top: 0; padding-top: 0; }

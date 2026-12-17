@@ -48,6 +48,8 @@
     <file>rytunes/fonts/Inter-Medium.ttf</file>
     <file>rytunes/fonts/Inter-Regular.ttf</file>
     <file>rytunes/fonts/Inter-SemiBold.ttf</file>
+    <file>rytunes/fonts/OFL-Inter.txt</file>
+    <file>rytunes/icons/LICENSE-Lucide.txt</file>
     <file>rytunes/icons/add-accent.png</file>
     <file>rytunes/icons/add-accent@2x.png</file>
     <file>rytunes/icons/add-active.png</file>
@@ -84,6 +86,12 @@
     <file>rytunes/icons/check-active@2x.png</file>
     <file>rytunes/icons/check.png</file>
     <file>rytunes/icons/check@2x.png</file>
+    <file>rytunes/icons/chevron-down-accent.png</file>
+    <file>rytunes/icons/chevron-down-accent@2x.png</file>
+    <file>rytunes/icons/chevron-down-active.png</file>
+    <file>rytunes/icons/chevron-down-active@2x.png</file>
+    <file>rytunes/icons/chevron-down.png</file>
+    <file>rytunes/icons/chevron-down@2x.png</file>
     <file>rytunes/icons/clear-accent.png</file>
     <file>rytunes/icons/clear-accent@2x.png</file>
     <file>rytunes/icons/clear-active.png</file>
@@ -132,6 +140,18 @@
     <file>rytunes/icons/download-active@2x.png</file>
     <file>rytunes/icons/download.png</file>
     <file>rytunes/icons/download@2x.png</file>
+    <file>rytunes/icons/edit-accent.png</file>
+    <file>rytunes/icons/edit-accent@2x.png</file>
+    <file>rytunes/icons/edit-active.png</file>
+    <file>rytunes/icons/edit-active@2x.png</file>
+    <file>rytunes/icons/edit.png</file>
+    <file>rytunes/icons/edit@2x.png</file>
+    <file>rytunes/icons/external-accent.png</file>
+    <file>rytunes/icons/external-accent@2x.png</file>
+    <file>rytunes/icons/external-active.png</file>
+    <file>rytunes/icons/external-active@2x.png</file>
+    <file>rytunes/icons/external.png</file>
+    <file>rytunes/icons/external@2x.png</file>
     <file>rytunes/icons/files-accent.png</file>
     <file>rytunes/icons/files-accent@2x.png</file>
     <file>rytunes/icons/files-active.png</file>
@@ -324,6 +344,12 @@
     <file>rytunes/icons/smart-newest-active@2x.png</file>
     <file>rytunes/icons/smart-newest.png</file>
     <file>rytunes/icons/smart-newest@2x.png</file>
+    <file>rytunes/icons/sort-accent.png</file>
+    <file>rytunes/icons/sort-accent@2x.png</file>
+    <file>rytunes/icons/sort-active.png</file>
+    <file>rytunes/icons/sort-active@2x.png</file>
+    <file>rytunes/icons/sort.png</file>
+    <file>rytunes/icons/sort@2x.png</file>
     <file>rytunes/icons/stop-accent.png</file>
     <file>rytunes/icons/stop-accent@2x.png</file>
     <file>rytunes/icons/stop-active.png</file>
@@ -342,6 +368,12 @@
     <file>rytunes/icons/undo-active@2x.png</file>
     <file>rytunes/icons/undo.png</file>
     <file>rytunes/icons/undo@2x.png</file>
+    <file>rytunes/icons/upload-accent.png</file>
+    <file>rytunes/icons/upload-accent@2x.png</file>
+    <file>rytunes/icons/upload-active.png</file>
+    <file>rytunes/icons/upload-active@2x.png</file>
+    <file>rytunes/icons/upload.png</file>
+    <file>rytunes/icons/upload@2x.png</file>
     <file>rytunes/icons/volume-accent.png</file>
     <file>rytunes/icons/volume-accent@2x.png</file>
     <file>rytunes/icons/volume-active.png</file>

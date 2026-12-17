@@ -83,6 +83,11 @@ ICONS = {
   'download': 'arrow-down-to-line',
   'heart': 'heart',
   'add-to-playlist': 'list-plus',
+  'upload': 'upload',
+  'sort': 'arrow-down-a-z',
+  'external': 'external-link',
+  'edit': 'pencil',
+  'chevron-down': 'chevron-down',
 }
 
 # Icons drawn filled instead of stroked (transport glyphs).
@@ -264,6 +269,22 @@ def make_controls():
     save_control('chevron-%s-active' % direction, 12, 12, chevron(direction, WHITE))
 
 
+def make_qrc():
+
+  # data/rytunes.qrc lists every file under data/rytunes.
+  data_dir = os.path.dirname(OUT)
+  files = []
+  for root, _dirs, names in os.walk(OUT):
+    for name in names:
+      if name.endswith('.qss') or name.endswith('.png') or name.endswith('.ttf') or name.endswith('.otf') or name.endswith('.txt') or name.endswith('.svg'):
+        files.append(os.path.relpath(os.path.join(root, name), data_dir).replace(os.sep, '/'))
+  lines = ['<!DOCTYPE RCC>', '<RCC version="1.0">', '  <qresource prefix="/">']
+  lines += ['    <file>%s</file>' % f for f in sorted(files)]
+  lines += ['  </qresource>', '</RCC>', '']
+  with open(os.path.join(data_dir, 'rytunes.qrc'), 'w', encoding='utf-8') as f:
+    f.write('\n'.join(lines))
+
+
 def main():
 
   if len(sys.argv) != 2:
@@ -271,6 +292,7 @@ def main():
     sys.exit(1)
   make_icons(sys.argv[1])
   make_controls()
+  make_qrc()
   print('Assets written to', OUT)
 
 

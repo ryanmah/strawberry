@@ -66,6 +66,8 @@
 #include "constants/transcodersettings.h"
 #include "utilities/screenutils.h"
 #include "transcodedialog.h"
+#include "rytunes/rytunestheme.h"
+#include "rytunes/rytunestranscodedialog.h"
 #include "transcoder.h"
 #include "transcoderoptionsdialog.h"
 #include "ui_transcodedialog.h"
@@ -167,6 +169,15 @@ TranscodeDialog::TranscodeDialog(QMainWindow *mainwindow, QWidget *parent)
   QObject::connect(transcoder_, &Transcoder::JobComplete, this, &TranscodeDialog::JobComplete);
   QObject::connect(transcoder_, &Transcoder::LogLine, this, &TranscodeDialog::LogLine);
   QObject::connect(transcoder_, &Transcoder::AllJobsComplete, this, &TranscodeDialog::AllJobsComplete);
+
+  // ryTunes: the ryTunes Dark layout (drop zone, OUTPUT card, Close · Start transcoding).
+  if (RyTunes::Theme::IsActive()) {
+    RyTunes::TranscodeDialogStyler::Buttons buttons;
+    buttons.start = start_button_;
+    buttons.cancel = cancel_button_;
+    buttons.close = close_button_;
+    new RyTunes::TranscodeDialogStyler(this, ui_, buttons);
+  }
 
 }
 
