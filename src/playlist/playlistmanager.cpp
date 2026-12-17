@@ -60,6 +60,7 @@
 #include "playlistsaveoptionsdialog.h"
 #include "playlistparsers/playlistparser.h"
 #include "dialogs/saveplaylistsdialog.h"
+#include "rytunes/rytunestheme.h"
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -702,6 +703,14 @@ void PlaylistManager::UpdateSummaryText() {
   }
   else {
     nanoseconds = current()->GetTotalLength();
+  }
+
+  // ryTunes: "55 tracks · 3:30:16".
+  if (RyTunes::Theme::IsActive()) {
+    summary += tracks == 1 ? tr("1 track") : tr("%1 tracks").arg(tracks);
+    if (nanoseconds > 0) summary += u" · "_s + Utilities::PrettyTimeNanosec(nanoseconds);
+    Q_EMIT SummaryTextChanged(summary);
+    return;
   }
 
   summary += tr("%n track(s)", "", tracks);

@@ -330,7 +330,8 @@ int FancyTabWidget::IndexOfTab(QWidget *widget) {
 
 void FancyTabWidget::paintEvent(QPaintEvent *pe) {
 
-  if (mode() != Mode::LargeSidebar && mode() != Mode::SmallSidebar && mode() != Mode::IconsSidebar) {
+  // The tab bar can be hidden when another widget does the navigation (ryTunes), then there's no sidebar background to draw.
+  if (tabBar()->isHidden() || (mode() != Mode::LargeSidebar && mode() != Mode::SmallSidebar && mode() != Mode::IconsSidebar)) {
     QTabWidget::paintEvent(pe);
     return;
   }

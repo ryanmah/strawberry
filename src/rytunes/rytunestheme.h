@@ -29,6 +29,9 @@
 namespace RyTunes::Theme {
 
 // The value stored in the Appearance "style" setting.
+// Minimum playlist row height in pixels.
+constexpr int kPlaylistRowHeight = 32;
+
 constexpr char kStyleName[] = "ryTunes Dark";
 
 // Design tokens used in code, the rest are in data/rytunes/rytunes-dark.qss.

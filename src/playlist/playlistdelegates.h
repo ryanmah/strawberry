@@ -95,6 +95,15 @@ class PlaylistDelegateBase : public QueuedItemDelegate {
   QString suffix_;
 };
 
+// ryTunes: sample rate as "44.1 kHz".
+class KiloHertzItemDelegate : public PlaylistDelegateBase {
+  Q_OBJECT
+
+ public:
+  explicit KiloHertzItemDelegate(QObject *parent) : PlaylistDelegateBase(parent) {}
+  QString displayText(const QVariant &value, const QLocale &locale) const override;
+};
+
 class LengthItemDelegate : public PlaylistDelegateBase {
   Q_OBJECT
 

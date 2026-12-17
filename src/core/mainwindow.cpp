@@ -88,6 +88,8 @@
 #endif
 
 #include "rytunes/rytunesbranding.h"
+#include "rytunes/rytunestheme.h"
+#include "rytunes/rytunesmainwindowshell.h"
 #include "core/logging.h"
 
 #include "mainwindow.h"
@@ -1140,6 +1142,25 @@ MainWindow::MainWindow(Application *app,
         sponsor_message->ShowMessage(tr("Sponsoring Strawberry"), tr("Strawberry is free and open source software. If you like Strawberry, please consider sponsoring the project. For more information about sponsorship see our website %1").arg(u"<a href= \"https://www.strawberrymusicplayer.org/\">www.strawberrymusicplayer.org</a>"_s), IconLoader::Load(u"dialog-information"_s));
       }
     }
+  }
+
+  // ryTunes: with the ryTunes Dark theme, rearrange the window into the ryTunes layout. The classic layout is untouched otherwise.
+  if (RyTunes::Theme::IsActive()) {
+    RyTunes::MainWindowShell::Views views;
+    views.context = context_view_;
+    views.collection = collection_view_;
+    views.queue = queue_view_;
+    views.playlists = playlist_list_;
+    views.smart_playlists = smartplaylists_view_;
+    views.files = file_view_;
+    views.radios = radio_view_;
+    views.devices = device_view_;
+    RyTunes::MainWindowShell::Callbacks callbacks;
+    callbacks.add_to_playlist = [this](QMimeData *q_mimedata) { AddToPlaylist(q_mimedata); };
+    callbacks.open_settings = [this]() { OpenSettingsDialog(); };
+    callbacks.open_output_settings = [this]() { settings_dialog_->OpenAtPage(SettingsDialog::Page::Backend); };
+    callbacks.streaming_views = [this]() { return streaming_views_; };
+    new RyTunes::MainWindowShell(this, ui_, app_, views, callbacks);
   }
 
   qLog(Debug) << "Started" << QThread::currentThread();

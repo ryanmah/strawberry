@@ -100,6 +100,7 @@
 
 #include "radios/radiomimedata.h"
 #include "radios/radiostreamplaylistitem.h"
+#include "rytunes/rytunestheme.h"
 
 using std::make_shared;
 using namespace std::chrono_literals;
@@ -266,6 +267,15 @@ QVariant Playlist::headerData(const int section, Qt::Orientation orientation, co
   if (role != Qt::DisplayRole && role != Qt::ToolTipRole) return QVariant();
 
   const QString name = column_name(static_cast<Playlist::Column>(section));
+  // ryTunes: short uppercase header labels, the full name stays in the tooltip and the column menus.
+  if (!name.isEmpty() && role == Qt::DisplayRole && RyTunes::Theme::IsActive()) {
+    switch (static_cast<Playlist::Column>(section)) {
+      case Column::Samplerate: return tr("Rate").toUpper();
+      case Column::Bitdepth: return tr("Depth").toUpper();
+      case Column::Filetype: return tr("Type").toUpper();
+      default: return name.toUpper();
+    }
+  }
   if (!name.isEmpty()) return name;
 
   return QVariant();
@@ -465,6 +475,11 @@ QVariant Playlist::data(const QModelIndex &idx, const int role) const {
       return QVariant(column_alignments_.value(idx.column(), (Qt::AlignLeft | Qt::AlignVCenter)));
 
     case Qt::ForegroundRole:
+      // ryTunes: white titles, grey for the other columns and the accent for the playing row.
+      if (RyTunes::Theme::IsActive() && !items_[idx.row()]->HasCurrentForegroundColor() && idx.row() >= dynamic_history_length() - 1) {
+        if (current_item_index_.isValid() && idx.row() == current_item_index_.row()) return QBrush(RyTunes::Theme::Color::kAccent);
+        return QBrush(idx.column() == static_cast<int>(Column::Title) ? RyTunes::Theme::Color::kTextPrimary : RyTunes::Theme::Color::kTextSecondary);
+      }
       if (current_item_index_.isValid() && idx.row() == current_item_index_.row()) {
         // Ignore any custom colours for the currently playing item - they might clash with the glowing current track indicator.
         return QVariant();

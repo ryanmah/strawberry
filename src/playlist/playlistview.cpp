@@ -240,7 +240,12 @@ void PlaylistView::SetItemDelegates() {
   setItemDelegateForColumn(static_cast<int>(Playlist::Column::DateCreated), new DateItemDelegate(this));
   setItemDelegateForColumn(static_cast<int>(Playlist::Column::DateModified), new DateItemDelegate(this));
 
-  setItemDelegateForColumn(static_cast<int>(Playlist::Column::Samplerate), new PlaylistDelegateBase(this, tr("Hz")));
+  if (RyTunes::Theme::IsActive()) {
+    setItemDelegateForColumn(static_cast<int>(Playlist::Column::Samplerate), new KiloHertzItemDelegate(this));  // ryTunes: "44.1 kHz"
+  }
+  else {
+    setItemDelegateForColumn(static_cast<int>(Playlist::Column::Samplerate), new PlaylistDelegateBase(this, tr("Hz")));
+  }
   setItemDelegateForColumn(static_cast<int>(Playlist::Column::Bitdepth), new PlaylistDelegateBase(this, tr("Bit")));
   setItemDelegateForColumn(static_cast<int>(Playlist::Column::Bitrate), new PlaylistDelegateBase(this, tr("kbps")));
 
@@ -559,6 +564,29 @@ void PlaylistView::drawRow(QPainter *painter, const QStyleOptionViewItem &option
 
   bool is_current = idx.data(Playlist::Role_IsCurrent).toBool();
   bool is_paused = idx.data(Playlist::Role_IsPaused).toBool();
+
+  if (is_current && RyTunes::Theme::IsActive()) {
+    // ryTunes: the playing row is a flat bg.rowPlaying row with accent text and a bars icon, instead of the glossy bar.
+    painter->fillRect(opt.rect, selectionModel()->isSelected(idx) ? RyTunes::Theme::Color::kControl : RyTunes::Theme::Color::kRowPlaying);
+    opt.palette.setColor(QPalette::Text, RyTunes::Theme::Color::kAccent);
+    opt.palette.setColor(QPalette::HighlightedText, RyTunes::Theme::Color::kAccent);
+    opt.palette.setColor(QPalette::Highlight, Qt::transparent);
+    opt.palette.setColor(QPalette::AlternateBase, Qt::transparent);
+    opt.font.setWeight(QFont::DemiBold);
+    QTreeView::drawRow(painter, opt, idx);
+    // Bars icon at the left edge of the row, over the cells.
+    painter->save();
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(RyTunes::Theme::Color::kAccent);
+    const int bar_x = opt.rect.left() + 8;
+    const int bar_bottom = opt.rect.center().y() + 6;
+    const int bar_heights[3] = {is_paused ? 4 : 8, is_paused ? 4 : 12, is_paused ? 4 : 6};
+    for (int i = 0; i < 3; ++i) {
+      painter->drawRect(QRect(bar_x + i * 4, bar_bottom - bar_heights[i], 2, bar_heights[i]));
+    }
+    painter->restore();
+    return;
+  }
 
   if (is_current) {
 

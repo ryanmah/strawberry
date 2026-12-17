@@ -72,6 +72,7 @@
 #include "collection/collectionbackend.h"
 #include "playlist/playlist.h"
 #include "playlistdelegates.h"
+#include "rytunes/rytunestheme.h"
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -217,6 +218,8 @@ QSize PlaylistDelegateBase::sizeHint(const QStyleOptionViewItem &option, const Q
   opt.text = QStringLiteral("Ag");
   const QStyle *style = opt.widget ? opt.widget->style() : QApplication::style();
   size.setHeight(style->sizeFromContents(QStyle::CT_ItemViewItem, &opt, QSize(), opt.widget).height());
+  // ryTunes: roomier single-line rows.
+  if (RyTunes::Theme::IsActive()) size.setHeight(qMax(size.height(), RyTunes::Theme::kPlaylistRowHeight));
 
   if (size.height() < kMinHeight) size.setHeight(kMinHeight);
   return size;
@@ -309,6 +312,15 @@ bool PlaylistDelegateBase::helpEvent(QHelpEvent *event, QAbstractItemView *view,
 
 }
 
+
+QString KiloHertzItemDelegate::displayText(const QVariant &value, const QLocale &locale) const {
+
+  bool ok = false;
+  const int hertz = value.toInt(&ok);
+  if (!ok || hertz <= 0) return QString();
+  return locale.toString(static_cast<double>(hertz) / 1000.0, 'f', hertz % 1000 == 0 ? 0 : 1) + u" kHz"_s;
+
+}
 
 QString LengthItemDelegate::displayText(const QVariant &value, const QLocale &locale) const {
 

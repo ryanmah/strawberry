@@ -157,7 +157,7 @@ QDialog QAbstractItemView { background: #0B0B0D; alternate-background-color: #0B
 QTreeView, QListView, QTableView { show-decoration-selected: 1; }
 QTreeView::item, QListView::item, QTableView::item { padding: 3px 4px; border: none; }
 QTreeView::item:hover, QListView::item:hover, QTableView::item:hover { background: #0B0B0D; }
-QTreeView::item:selected, QListView::item:selected, QTableView::item:selected { background: #1C1C20; color: #FFFFFF; }
+QTreeView::item:selected, QListView::item:selected, QTableView::item:selected { background: #1C1C20; }
 QTreeView::item:selected:!active, QListView::item:selected:!active { background: #141417; }
 QTreeView::branch { background: transparent; }
 QTreeView::branch:has-children:!has-siblings:closed, QTreeView::branch:closed:has-children:has-siblings { image: url(:/rytunes/controls/chevron-right.png); }
@@ -244,3 +244,74 @@ QDialog#SettingsDialog QLabel#title { font-size: 28px; font-weight: 800; color: 
 /* Dialog buttons: text-only pills in Cancel, Apply, OK order (GNOME layout), the default button is the white one. */
 QDialogButtonBox { dialogbuttonbox-buttons-have-icons: 0; button-layout: 3; }
 QDialog#SettingsDialog QTreeWidget#list { show-decoration-selected: 0; }
+
+/* ======================================================================
+ * ryTunes main window (RyTunes::MainWindowShell)
+ * ====================================================================== */
+
+/* Sidebar */
+#rtSidebar { background: #222222; }
+#rtSidebar QScrollArea, #rtSidebar #rtSidebarItems { background: transparent; border: none; }
+#rtSidebar QLabel#rtBrand { color: #FFFFFF; background: transparent; }
+#rtSidebar QLabel#rtOverline { color: #8A8A92; background: transparent; }
+#rtSidebar QToolButton#rtSidebarItem {
+  background: transparent; color: #A6A6AD; border: 2px solid transparent; border-radius: 6px;
+  padding: 7px 10px; text-align: left; min-height: 20px;
+}
+#rtSidebar QToolButton#rtSidebarItem:hover { color: #FFFFFF; background: transparent; }
+#rtSidebar QToolButton#rtSidebarItem:checked { background: #09090A; color: #FFFFFF; }
+#rtSidebar QToolButton#rtSidebarItem:focus { border-color: #FF3B4E; }
+#rtSidebar QToolButton#rtCollapse { border-radius: 8px; background: transparent; }
+#rtSidebar QToolButton#rtCollapse:hover { background: #2A2A2F; }
+
+/* Top bar */
+#rtTopBar { background: #000000; }
+QToolButton#rtRoundButton { background: #141417; border-radius: 17px; border: 2px solid transparent; padding: 0; }
+QToolButton#rtRoundButton:hover { background: #1C1C20; }
+QToolButton#rtRoundButton:checked { background: #1C1C20; }
+QToolButton#rtRoundButton:focus { border-color: #FF3B4E; }
+QToolButton#rtRoundButton:disabled { background: #0B0B0D; }
+QLineEdit#rtSearch {
+  background: #141417; border: 2px solid transparent; border-radius: 19px; min-height: 34px; padding: 0 10px 0 4px; color: #FFFFFF;
+}
+QLineEdit#rtSearch:focus { border-color: #FF3B4E; }
+
+/* Collection pane (the classic tab pages) */
+QWidget#rtCollectionPane { background: #0B0B0D; border-right: 1px solid #18181B; }
+QWidget#rtCollectionPane QAbstractItemView { background: #0B0B0D; alternate-background-color: #0B0B0D; }
+QWidget#rtCollectionPane QAbstractItemView::item:hover { background: #141417; border-radius: 6px; }
+QWidget#rtCollectionPane QAbstractItemView::item:selected { background: #1C1C20; border-radius: 6px; }
+QWidget#rtCollectionPane QLineEdit { background: #141417; border-radius: 17px; border: 2px solid transparent; }
+QWidget#rtCollectionPane QLineEdit:focus { border-color: #FF3B4E; }
+
+/* Playlist area */
+#rtPlaylistArea { background: #000000; }
+QFrame#rtPlaylistToolbar { background: #000000; border: none; border-bottom: 1px solid #18181B; }
+QFrame#rtPlaylistToolbar QToolButton { border-radius: 17px; }
+QPushButton#rtColumnsButton { background: #141417; padding: 0 14px; }
+QPushButton#rtColumnsButton:hover { background: #1C1C20; }
+#rtPlaylistArea QLineEdit { background: #141417; border-radius: 17px; border: 2px solid transparent; }
+#rtPlaylistArea QLineEdit:focus { border-color: #FF3B4E; }
+#rtPlaylistArea QTreeView::item { border-bottom: 1px solid #121215; padding: 6px 4px; }
+#rtPlaylistArea QTreeView::item:selected { background: #1C1C20; }
+
+/* Status line under the playlist */
+QWidget#rtStatusLine { background: #000000; border-top: 1px solid #18181B; }
+QWidget#rtStatusLine QLabel { color: #8A8A92; font-size: 12px; }
+
+/* Player bar */
+#rtPlayerBar { background: #0B0B0D; border: none; border-top: 1px solid #18181B; }
+#rtPlayerBar QLabel#rtTrackTitle { color: #FFFFFF; }
+#rtPlayerBar QLabel#rtTrackArtist { color: #A6A6AD; }
+#rtPlayerBar QLabel#rtQualityBadge { color: #FF6B78; background: rgba(255, 59, 78, 41); border-radius: 3px; padding: 2px 5px; }
+#rtPlayerBar QToolButton#rtIconButton { border-radius: 18px; border: 2px solid transparent; background: transparent; }
+#rtPlayerBar QToolButton#rtIconButton:hover { background: #141417; }
+#rtPlayerBar QToolButton#rtIconButton:focus { border-color: #FF3B4E; }
+#rtPlayerBar QToolButton#rtPlayPause { background: #FFFFFF; border-radius: 22px; border: 2px solid transparent; }
+#rtPlayerBar QToolButton#rtPlayPause:hover { background: #E6E6EA; }
+#rtPlayerBar QToolButton#rtPlayPause:focus { border-color: #FF3B4E; }
+#rtPlayerBar QToolButton#rtHeart { border-radius: 16px; background: transparent; }
+#rtPlayerBar #rtSeek QLabel { color: #A6A6AD; font-size: 11px; min-width: 40px; }
+#rtPlayerBar QSlider#rtVolume::handle:horizontal { width: 10px; height: 10px; margin: -6px -3px; border-radius: 8px; }
+QWidget#rtCollectionPane QLabel#rtGroupByLabel { color: #8A8A92; font-size: 12px; padding: 0 14px 6px 14px; background: transparent; }
+QWidget#rtStatusLine QLabel#rtStatusRight { color: #8A8A92; }
