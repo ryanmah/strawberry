@@ -38,7 +38,7 @@ using namespace Qt::StringLiterals;
 namespace {
 constexpr char kDiscordApplicationId[] = "1352351827206733974";
 constexpr char kStrawberryIconResourceName[] = "embedded_cover";
-constexpr char kStrawberryIconDescription[] = "Strawberry Music Player";
+constexpr char kStrawberryIconDescription[] = "ryTunes";
 constexpr int kResyncPositionDelayMs = 1000;
 }  // namespace
 

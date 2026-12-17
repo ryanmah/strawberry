@@ -87,6 +87,7 @@
 #  include <QDBusMessage>
 #endif
 
+#include "rytunes/rytunesbranding.h"
 #include "core/logging.h"
 
 #include "mainwindow.h"
@@ -1578,7 +1579,7 @@ void MainWindow::PlaylistsLoaded() {
 
 void MainWindow::MediaStopped() {
 
-  setWindowTitle(u"Strawberry Music Player"_s);
+  setWindowTitle(QLatin1String(RyTunes::kDisplayName));
 
   ui_->action_stop->setEnabled(false);
   ui_->action_stop_after_this_track->setEnabled(false);

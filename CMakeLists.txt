@@ -542,6 +542,7 @@ set(SOURCES
   src/core/urlhandler.cpp
   src/core/urlhandlers.cpp
   src/core/iconloader.cpp
+  src/rytunes/rytunesbranding.cpp
   src/core/iconmapper.cpp
   src/core/scopedflag.cpp
   src/core/scopedtransaction.cpp
@@ -958,6 +959,7 @@ set(SOURCES
 set(HEADERS
   src/core/logging.h
   src/core/mainwindow.h
+  src/rytunes/rytunesbranding.h
   src/core/application.h
   src/core/player.h
   src/core/playerinterface.h

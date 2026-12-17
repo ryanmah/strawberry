@@ -67,7 +67,9 @@
   !define PRODUCT_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME_SHORT}Debug"
   !define PRODUCT_INSTALL_DIR "$PROGRAMFILES64\Strawberry Music Player Debug"
 !else
-  !define PRODUCT_NAME "Strawberry Music Player"
+  ; ryTunes: PRODUCT_NAME is what users see. PRODUCT_NAME_SHORT and the install directory stay Strawberry's,
+  ; so the uninstall key matches and installing ryTunes upgrades an existing Strawberry install.
+  !define PRODUCT_NAME "ryTunes"
   !define PRODUCT_NAME_SHORT "Strawberry"
   !define PRODUCT_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME_SHORT}"
   !define PRODUCT_INSTALL_DIR "$PROGRAMFILES64\Strawberry Music Player"
@@ -84,11 +86,11 @@
 !define PRODUCT_UNINST_ROOT_KEY "HKLM"
 
 ; Set Application Capabilities info
-!define CAPABILITIES_NAME "Strawberry Music Player"
+!define CAPABILITIES_NAME "ryTunes"
 !define CAPABILITIES_LOCAL_NAME "Strawberry"
 !define CAPABILITIES_PROGID "Strawberry Music Player"
 !define CAPABILITIES_PATH "Software\Clients\Media\Strawberry"
-!define CAPABILITIES_DESCRIPTION "Strawberry Music Player"
+!define CAPABILITIES_DESCRIPTION "ryTunes"
 !define CAPABILITIES_ICON "$INSTDIR\strawberry.ico"
 
 Unicode True
@@ -136,7 +138,7 @@ UninstPage custom un.LockedListPageShow
 
 Name "${PRODUCT_NAME}"
 
-OutFile "${PRODUCT_NAME_SHORT}Setup-${PRODUCT_DISPLAY_VERSION}${build_type}-${compiler}-${arch}.exe"
+OutFile "ryTunesSetup-${PRODUCT_DISPLAY_VERSION}${build_type}-${compiler}-${arch}.exe"
 
 ; CheckPreviousInstall changes this to the directory Strawberry was installed to previously.
 InstallDir "${PRODUCT_INSTALL_DIR}"

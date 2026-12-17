@@ -63,6 +63,7 @@
 #include "includes/scoped_ptr.h"
 #include "includes/shared_ptr.h"
 
+#include "rytunes/rytunesbranding.h"
 #include "core/logging.h"
 #include "core/standardpaths.h"
 #include "core/settings.h"
@@ -265,7 +266,8 @@ int main(int argc, char *argv[]) {
   Utilities::IncreaseFDLimit();
 #endif
 
-  QGuiApplication::setApplicationDisplayName(u"Strawberry Music Player"_s);
+  // ryTunes: only the display name changes, the application name and settings paths stay Strawberry's.
+  QGuiApplication::setApplicationDisplayName(QLatin1String(RyTunes::kDisplayName));
   QGuiApplication::setDesktopFileName(u"org.strawberrymusicplayer.strawberry"_s);
   QGuiApplication::setQuitOnLastWindowClosed(false);
 
@@ -384,6 +386,9 @@ int main(int argc, char *argv[]) {
     languages << QLocale::system().name();
   }
 
+  // ryTunes: installed first, so the language translations installed after it take precedence.
+  QCoreApplication::installTranslator(new RyTunes::BrandingTranslator(&a));
+
   ScopedPtr<Translations> translations = make_unique<Translations>();
 
   // The current directory isn't searched, since all its files would be listed on every start, and translations in it would be used.
@@ -437,7 +442,7 @@ int main(int argc, char *argv[]) {
 
   const QString database_error = app.database()->startup_error();
   if (!database_error.isEmpty()) {
-    QMessageBox::critical(nullptr, u"Strawberry Music Player"_s, database_error);
+    QMessageBox::critical(nullptr, QLatin1String(RyTunes::kDisplayName), database_error);
     app.database()->Close();
     return 1;
   }

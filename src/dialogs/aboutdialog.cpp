@@ -33,6 +33,7 @@
 #include <QKeySequence>
 #include <QTextBrowser>
 
+#include "rytunes/rytunesbranding.h"
 #include "aboutdialog.h"
 #include "ui_aboutdialog.h"
 
@@ -42,7 +43,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), ui_{} {
 
   ui_.setupUi(this);
   setWindowFlags(windowFlags()|Qt::WindowStaysOnTopHint);
-  setWindowTitle(tr("About Strawberry"));
+  setWindowTitle(tr("About %1").arg(QLatin1String(RyTunes::kDisplayName)));
 
   strawberry_authors_ \
            << Person(u"Jonas Kvinge"_s);
@@ -141,6 +142,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), ui_{} {
 
   QFont title_font;
   title_font.setBold(true);
+  // ryTunes: the heading names the fork, the text below credits Strawberry.
   title_font.setPointSize(title_font.pointSize() + 4);
 
   ui_.label_title->setFont(title_font);
@@ -161,6 +163,13 @@ QString AboutDialog::MainHtml() const {
 
   ret += "<p>"_L1;
   ret += tr("Version %1").arg(QCoreApplication::applicationVersion());
+  ret += "</p>"_L1;
+
+  // ryTunes: describe the fork first, then keep Strawberry's own text and credits.
+  ret += "<p>"_L1;
+  ret += tr("%1 is a fork of Strawberry with YouTube Music search and downloads, and a new design.").arg(QLatin1String(RyTunes::kDisplayName));
+  ret += "<br />"_L1;
+  ret += tr("Its source code is available on %1.").arg(QStringLiteral("<a style=\"color:%1;\" href=\"%2\">GitHub</a>").arg(link_color, QLatin1String(RyTunes::kSourceUrl)));
   ret += "</p>"_L1;
 
   ret += "<p>"_L1;
