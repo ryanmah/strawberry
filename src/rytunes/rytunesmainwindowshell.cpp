@@ -131,7 +131,8 @@ MainWindowShell::MainWindowShell(QMainWindow *window, Ui_MainWindow *ui, Applica
   s.endGroup();
 
   QObject::connect(ui_->tabs, &FancyTabWidget::CurrentTabChanged, this, &MainWindowShell::CurrentTabChanged);
-  ItemActivated(current_item.startsWith("smart:"_L1) ? u"home"_s : current_item);
+  // Smart playlists open a new playlist rather than a page, and older builds could save "settings".
+  ItemActivated(current_item.startsWith("smart:"_L1) || current_item == "settings"_L1 ? u"home"_s : current_item);
 
 }
 

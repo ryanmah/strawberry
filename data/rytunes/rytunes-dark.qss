@@ -315,3 +315,18 @@ QWidget#rtStatusLine QLabel { color: #8A8A92; font-size: 12px; }
 #rtPlayerBar QSlider#rtVolume::handle:horizontal { width: 10px; height: 10px; margin: -6px -3px; border-radius: 8px; }
 QWidget#rtCollectionPane QLabel#rtGroupByLabel { color: #8A8A92; font-size: 12px; padding: 0 14px 6px 14px; background: transparent; }
 QWidget#rtStatusLine QLabel#rtStatusRight { color: #8A8A92; }
+
+/* ======================================================================
+ * ryTunes settings window (RyTunes::SettingsDialogStyler)
+ * ====================================================================== */
+QWidget#rtSettingsNav { background: #0B0B0D; border-right: 1px solid #18181B; }
+QWidget#rtSettingsNav QTreeWidget#rtSettingsList { background: transparent; border: none; outline: none; }
+QLineEdit#rtSettingsSearch { background: #141417; border: 2px solid transparent; border-radius: 17px; min-height: 30px; padding: 0 8px 0 2px; font-size: 13px; }
+QLineEdit#rtSettingsSearch:focus { border-color: #FF3B4E; }
+QDialog#SettingsDialog QLabel#rtSettingsTitle { font-size: 28px; font-weight: 800; color: #FFFFFF; padding: 0; }
+QDialog#SettingsDialog QLabel#rtSettingsDescription { font-size: 13px; color: #8A8A92; }
+QDialog#SettingsDialog QWidget#rtSettingsFooter QPushButton { min-width: 64px; }
+
+/* Dialog fields (Add stream and friends) */
+QLabel#rtFieldLabel { font-weight: 700; color: #FFFFFF; font-size: 14px; }
+QLabel#rtHelpText { color: #8A8A92; font-size: 13px; }

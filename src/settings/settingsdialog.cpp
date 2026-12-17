@@ -56,6 +56,8 @@
 #include "streaming/streamingservices.h"
 
 #include "settingsdialog.h"
+#include "rytunes/rytunestheme.h"
+#include "rytunes/rytunessettingsdialog.h"
 #include "settingspage.h"
 #include "settingsitemdelegate.h"
 #include "behavioursettingspage.h"
@@ -213,6 +215,13 @@ SettingsDialog::SettingsDialog(const SharedPtr<Player> player,
   ui_->buttonBox->button(QDialogButtonBox::Cancel)->setShortcut(QKeySequence::Close);
 
   QObject::connect(ui_->buttonBox, &QDialogButtonBox::clicked, this, &SettingsDialog::DialogButtonClicked);
+
+  // ryTunes: the ryTunes Dark settings window (search, overline navigation, page descriptions, footer order).
+  if (RyTunes::Theme::IsActive()) {
+    RyTunes::SettingsDialogStyler::PageList pages;
+    for (const PageData &page : std::as_const(pages_)) pages << qMakePair(page.item_, static_cast<QWidget*>(page.page_));
+    new RyTunes::SettingsDialogStyler(this, ui_, pages);
+  }
 
 }
 

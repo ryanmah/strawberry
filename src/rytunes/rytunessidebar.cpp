@@ -130,7 +130,8 @@ QToolButton *Sidebar::CreateButton(const QString &key, const QString &label, con
   button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
   button->setFont(Theme::Font(14, QFont::DemiBold));
   button->setFocusPolicy(Qt::TabFocus);
-  QObject::connect(button, &QToolButton::clicked, this, [this, key]() {
+  QObject::connect(button, &QToolButton::clicked, this, [this, button, key]() {
+    if (!button->isCheckable()) return;  // Settings opens a window, it's not a place in the sidebar.
     SetCurrent(key);
     Q_EMIT ItemActivated(key);
   });
