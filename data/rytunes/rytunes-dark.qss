@@ -339,3 +339,49 @@ QFrame#rtDropZone:hover, QFrame#rtDropZone[dragging="true"] { border-color: #FF3
 QFrame#rtDropZone QLabel { border: none; background: transparent; }
 QLabel#rtDropTitle { color: #FFFFFF; font-size: 15px; font-weight: 700; }
 QGroupBox#rtCard { margin-top: 0; padding-top: 0; }
+
+/* ======================================================================
+ * ryTunes browse pages (Albums, Album, Artist, Artists, Tracks)
+ * ====================================================================== */
+QStackedWidget#rtPages, QWidget#rtBrowsePage { background: #000000; }
+QScrollArea#rtPageScroll { background: transparent; border: none; }
+QScrollArea#rtPageScroll > QWidget > QWidget { background: transparent; }
+QLabel#rtPageTitle, QLabel#rtHeroTitle, QLabel#rtSectionTitle { color: #FFFFFF; background: transparent; }
+QLabel#rtSecondary { color: #A6A6AD; background: transparent; }
+QLabel#rtTertiary { color: #8A8A92; background: transparent; }
+QLabel#rtQualityBadge { color: #CFCFD4; background: #1D1D21; border-radius: 3px; padding: 2px 6px; }
+QFrame#rtSeparator { background: #18181B; border: none; }
+
+QPushButton#rtPill, QPushButton#rtFilterPill { background: #1C1C20; border: 2px solid transparent; border-radius: 15px; min-height: 26px; padding: 0 14px; font-size: 12px; font-weight: 600; color: #FFFFFF; }
+QPushButton#rtPill:hover, QPushButton#rtFilterPill:hover { background: #2A2A2F; }
+QPushButton#rtFilterPill:checked { background: #FFFFFF; color: #000000; }
+QPushButton#rtPill[primary="true"] { background: #FFFFFF; color: #000000; }
+QPushButton#rtPill[primary="true"]:hover { background: #E6E6EA; }
+QPushButton#rtPill::menu-indicator { image: url(:/rytunes/controls/chevron-down-active.png); subcontrol-position: right center; right: 10px; }
+QPushButton#rtPill:focus, QPushButton#rtFilterPill:focus { border-color: #FF3B4E; }
+QPushButton#rtBigPill { background: #1C1C20; border: 2px solid transparent; border-radius: 22px; min-height: 40px; padding: 0 22px; font-size: 14px; font-weight: 700; color: #FFFFFF; }
+QPushButton#rtBigPill:hover { background: #2A2A2F; }
+QPushButton#rtBigPill[primary="true"] { background: #FFFFFF; color: #000000; }
+QPushButton#rtBigPill[primary="true"]:hover { background: #E6E6EA; }
+QPushButton#rtBigPill:focus { border-color: #FF3B4E; }
+QToolButton#rtCircleButton { background: #1C1C20; border: 2px solid transparent; padding: 0; }
+QToolButton#rtCircleButton:hover, QToolButton#rtCircleButton:checked { background: #2A2A2F; }
+QToolButton#rtCircleButton:focus { border-color: #FF3B4E; }
+
+QPushButton#rtLinkTitle, QPushButton#rtAccentLink, QPushButton#rtWhiteLink { background: transparent; border: none; padding: 0; text-align: left; min-height: 0; }
+QPushButton#rtLinkTitle { color: #FFFFFF; }
+QPushButton#rtAccentLink { color: #FF3B4E; }
+QPushButton#rtWhiteLink { color: #FFFFFF; }
+QPushButton#rtLinkTitle:hover, QPushButton#rtAccentLink:hover, QPushButton#rtWhiteLink:hover { text-decoration: underline; }
+QPushButton#rtInvisibleButton { background: transparent; border: none; }
+
+QTreeView#rtTrackTable { background: transparent; alternate-background-color: transparent; border: none; outline: none; }
+QTreeView#rtTrackTable::item { padding: 0; border: none; }
+QHeaderView#rtTrackTableHeader::section { padding: 0 6px; }
+QHeaderView#rtTrackTableHeader::section:first { padding-left: 10px; }
+QListView#rtAlbumGrid { background: transparent; border: none; outline: none; }
+QListView#rtAlbumGrid::item, QListView#rtAlbumGrid::item:selected, QListView#rtAlbumGrid::item:hover { background: transparent; }
+
+QWidget#rtArtistList { background: #0B0B0D; border-right: 1px solid #18181B; }
+QListWidget#rtArtistListView { background: transparent; border: none; outline: none; }
+QListWidget#rtArtistListView::item, QListWidget#rtArtistListView::item:selected, QListWidget#rtArtistListView::item:hover { background: transparent; }

@@ -1160,6 +1160,31 @@ MainWindow::MainWindow(Application *app,
     callbacks.open_settings = [this]() { OpenSettingsDialog(); };
     callbacks.open_output_settings = [this]() { settings_dialog_->OpenAtPage(SettingsDialog::Page::Backend); };
     callbacks.streaming_views = [this]() { return streaming_views_; };
+    callbacks.edit_tags = [this](const SongList &songs) {
+      if (tag_editor_->SetSongs(songs)) tag_editor_playlist_ = nullptr;
+      tag_editor_->show();
+      tag_editor_->raise();
+    };
+    callbacks.transcode = [this](const SongList &songs) {
+      QStringList filenames;
+      for (const Song &song : songs) {
+        if (song.url().isLocalFile()) filenames << song.url().toLocalFile();
+      }
+      transcode_dialog_->SetFilenames(filenames);
+      ShowTranscodeDialog();
+    };
+    callbacks.organize = [this](const SongList &songs) {
+      organize_dialog_->SetDestinationModel(app_->collection_model()->directory_model());
+      organize_dialog_->SetCopy(false);
+      if (organize_dialog_->SetSongs(songs)) {
+        organize_dialog_->show();
+        organize_dialog_->raise();
+      }
+      else {
+        organize_dialog_->ShowNoSongsWarning();
+      }
+    };
+    callbacks.cover_manager = [this]() { ShowCoverManager(); };
     new RyTunes::MainWindowShell(this, ui_, app_, views, callbacks);
   }
 

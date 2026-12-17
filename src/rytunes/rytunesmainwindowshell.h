@@ -29,6 +29,7 @@
 
 #include "core/song.h"
 #include "collection/collectionmodel.h"
+#include "rytunesbrowse.h"
 
 class QMainWindow;
 class QMimeData;
@@ -41,16 +42,24 @@ class Ui_MainWindow;
 class CollectionViewContainer;
 class SmartPlaylistsViewContainer;
 class AlbumCoverLoaderResult;
+class QStackedWidget;
 
 namespace RyTunes {
 
 class Sidebar;
 class PlayerBar;
+class Library;
+class BrowsePage;
+class AlbumsPage;
+class AlbumPage;
+class ArtistPage;
+class ArtistsPage;
+class TracksPage;
 
 // Rearranges the Strawberry main window into the ryTunes layout when the ryTunes Dark theme is active:
 // the sidebar on the left, a top bar with back, forward and search, the collection pane and the playlist, and the player bar at the bottom.
 // The Strawberry widgets are reused and only moved, so they keep all their behavior, and the classic layout is untouched when the theme is off.
-class MainWindowShell : public QObject {
+class MainWindowShell : public QObject, public BrowseHost {
   Q_OBJECT
 
  public:
@@ -70,10 +79,29 @@ class MainWindowShell : public QObject {
     std::function<void()> open_settings;
     std::function<void()> open_output_settings;
     std::function<QMap<Song::Source, QWidget*>()> streaming_views;
+    std::function<void(const SongList&)> edit_tags;
+    std::function<void(const SongList&)> transcode;
+    std::function<void(const SongList&)> organize;
+    std::function<void()> cover_manager;
   };
 
   explicit MainWindowShell(QMainWindow *window, Ui_MainWindow *ui, Application *app, const Views &views, const Callbacks &callbacks);
   ~MainWindowShell() override;
+
+  // BrowseHost
+  Application *app() const override { return app_; }
+  Library *library() const override { return library_; }
+  void PlaySongs(const SongList &songs, const int start, const bool shuffle) override;
+  void AppendSongs(const SongList &songs) override;
+  void PlayNext(const SongList &songs) override;
+  void OpenInNewPlaylist(const SongList &songs, const QString &name) override;
+  void EditTags(const SongList &songs) override;
+  void Transcode(const SongList &songs) override;
+  void Organize(const SongList &songs) override;
+  void ShowCoverManager() override;
+  void ShowAlbum(const QString &album_key) override;
+  void ShowArtist(const QString &name) override;
+  void ShowArtistInSplit(const QString &name) override;
 
  private Q_SLOTS:
   void ItemActivated(const QString &key);
@@ -90,7 +118,8 @@ class MainWindowShell : public QObject {
   void SetUpStatusLine();
   void SetUpCollectionPane();
   void ShowView(QWidget *view, const QString &key, const bool record_history = true);
-  void SetCollectionGrouping(const QString &key);
+  void ShowPage(BrowsePage *page, const QString &key, const QString &sidebar_key, const bool show_top_bar = true);
+  void RecordHistory(const QString &key);
   void Navigate(const int offset);
   void UpdateNavigationButtons();
   void SetPaneVisible(const bool visible);
@@ -110,6 +139,14 @@ class MainWindowShell : public QObject {
   QLineEdit *search_;
   QLabel *status_right_;
   QLabel *group_by_label_;
+
+  Library *library_;
+  QStackedWidget *pages_;
+  AlbumsPage *albums_page_;
+  AlbumPage *album_page_;
+  ArtistPage *artist_page_;
+  ArtistsPage *artists_page_;
+  TracksPage *tracks_page_;
 
   QStringList history_;
   int history_index_;

@@ -31,9 +31,17 @@
 #include <QToolButton>
 #include <QTimeLine>
 #include <QTimer>
+#include <QRandomGenerator>
+#include <QStackedWidget>
 
 #include "ui_mainwindow.h"
 #include "core/application.h"
+#include "core/songmimedata.h"
+#include "engine/enginebase.h"
+#include "playlist/playlist.h"
+#include "collection/collectionbackend.h"
+#include "rytuneslibrary.h"
+#include "rytunespages.h"
 #include "core/player.h"
 #include "core/settings.h"
 #include "core/mimedata.h"
@@ -115,6 +123,13 @@ MainWindowShell::MainWindowShell(QMainWindow *window, Ui_MainWindow *ui, Applica
       search_(nullptr),
       status_right_(nullptr),
       group_by_label_(nullptr),
+      library_(nullptr),
+      pages_(nullptr),
+      albums_page_(nullptr),
+      album_page_(nullptr),
+      artist_page_(nullptr),
+      artists_page_(nullptr),
+      tracks_page_(nullptr),
       history_index_(-1),
       navigating_(false) {
 
@@ -268,7 +283,20 @@ void MainWindowShell::BuildLayout() {
   content->setContentsMargins(0, 0, 0, 0);
   content->setSpacing(0);
   content->addWidget(top_bar_);
-  content->addWidget(ui_->splitter, 1);
+  // The classic splitter (collection pane and playlist) is the first page, the browse pages follow.
+  library_ = new Library(app_, this);
+  pages_ = new QStackedWidget(window_);
+  pages_->setObjectName(u"rtPages"_s);
+  pages_->addWidget(ui_->splitter);
+  albums_page_ = new AlbumsPage(this, pages_);
+  album_page_ = new AlbumPage(this, pages_);
+  artist_page_ = new ArtistPage(this, pages_);
+  artists_page_ = new ArtistsPage(this, pages_);
+  tracks_page_ = new TracksPage(this, pages_);
+  for (QWidget *page : {static_cast<QWidget*>(albums_page_), static_cast<QWidget*>(album_page_), static_cast<QWidget*>(artist_page_), static_cast<QWidget*>(artists_page_), static_cast<QWidget*>(tracks_page_)}) {
+    pages_->addWidget(page);
+  }
+  content->addWidget(pages_, 1);
   body->addWidget(sidebar_);
   body->addLayout(content, 1);
   root->addLayout(body, 1);
@@ -472,12 +500,34 @@ void MainWindowShell::ShowView(QWidget *view, const QString &key, const bool rec
   navigating_ = true;
   ui_->tabs->SetCurrentIndex(index);
   navigating_ = false;
+  pages_->setCurrentWidget(ui_->splitter);
   SetPaneVisible(true);
   sidebar_->SetCurrent(key);
   // Home is the classic layout (screen 09), which has no top bar: its search is the collection filter.
   top_bar_->setVisible(key != "home"_L1);
 
-  if (record_history && (history_.isEmpty() || history_.value(history_index_) != key)) {
+  if (record_history) RecordHistory(key);
+
+}
+
+void MainWindowShell::ShowPage(BrowsePage *page, const QString &key, const QString &sidebar_key, const bool show_top_bar) {
+
+  // The browse pages take the place of the collection pane and the playlist.
+  if (!page) return;
+  pages_->setCurrentWidget(page);
+  sidebar_->SetCurrent(sidebar_key);
+  top_bar_->setVisible(show_top_bar);
+  {
+    const QSignalBlocker blocker(search_);
+    search_->clear();
+  }
+  RecordHistory(key);
+
+}
+
+void MainWindowShell::RecordHistory(const QString &key) {
+
+  if (history_.isEmpty() || history_.value(history_index_) != key) {
     history_ = history_.mid(0, history_index_ + 1);
     history_ << key;
     history_index_ = static_cast<int>(history_.count()) - 1;
@@ -486,38 +536,92 @@ void MainWindowShell::ShowView(QWidget *view, const QString &key, const bool rec
 
 }
 
-void MainWindowShell::SetCollectionGrouping(const QString &key) {
+void MainWindowShell::PlaySongs(const SongList &songs, const int start, const bool shuffle) {
 
-  // Until the album, artist and track browse views exist, those items show the collection pane grouped to match.
-  CollectionModel *model = app_->collection()->model();
-  if (!model) return;
+  // Replaces the current playlist, like "Replace current playlist" in the collection pane. Clearing a playlist can be undone.
+  if (songs.isEmpty() || !callbacks_.add_to_playlist) return;
+  SongMimeData *data = new SongMimeData;
+  data->songs = songs;
+  data->backend = app_->collection_backend();
+  data->clear_first_ = true;
+  data->override_user_settings_ = true;
+  callbacks_.add_to_playlist(data);
 
-  static CollectionModel::Grouping home_grouping;
-  static bool home_grouping_saved = false;
-  if (!home_grouping_saved || sidebar_->current() == "home"_L1) {
-    home_grouping = model->GetGroupBy();
-    home_grouping_saved = true;
+  int row = qBound(0, start, static_cast<int>(songs.count()) - 1);
+  if (shuffle) {
+    if (ui_->playlist_sequence->shuffle_mode() == PlaylistSequence::ShuffleMode::Off) ui_->playlist_sequence->SetShuffleMode(PlaylistSequence::ShuffleMode::All);
+    row = static_cast<int>(QRandomGenerator::global()->bounded(static_cast<quint32>(songs.count())));
   }
-
-  CollectionModel::Grouping grouping = home_grouping;
-  if (key == "albums"_L1) {
-    grouping = CollectionModel::Grouping(CollectionModel::GroupBy::Album, CollectionModel::GroupBy::None, CollectionModel::GroupBy::None);
-  }
-  else if (key == "artists"_L1) {
-    grouping = CollectionModel::Grouping(CollectionModel::GroupBy::AlbumArtist, CollectionModel::GroupBy::Album, CollectionModel::GroupBy::None);
-  }
-  else if (key == "tracks"_L1) {
-    grouping = CollectionModel::Grouping(CollectionModel::GroupBy::None, CollectionModel::GroupBy::None, CollectionModel::GroupBy::None);
-  }
-  if (model->GetGroupBy() != grouping) model->SetGroupBy(grouping);
+  app_->player()->PlayAt(row, false, 0, EngineBase::TrackChangeType::Manual, Playlist::AutoScroll::Maybe, true, true);
 
 }
 
+void MainWindowShell::AppendSongs(const SongList &songs) {
+  if (songs.isEmpty() || !callbacks_.add_to_playlist) return;
+  SongMimeData *data = new SongMimeData;
+  data->songs = songs;
+  data->backend = app_->collection_backend();
+  data->override_user_settings_ = true;
+  callbacks_.add_to_playlist(data);
+}
+
+void MainWindowShell::PlayNext(const SongList &songs) {
+  if (songs.isEmpty() || !callbacks_.add_to_playlist) return;
+  SongMimeData *data = new SongMimeData;
+  data->songs = songs;
+  data->backend = app_->collection_backend();
+  data->override_user_settings_ = true;
+  data->enqueue_next_now_ = true;
+  callbacks_.add_to_playlist(data);
+}
+
+void MainWindowShell::OpenInNewPlaylist(const SongList &songs, const QString &name) {
+  if (songs.isEmpty() || !callbacks_.add_to_playlist) return;
+  SongMimeData *data = new SongMimeData;
+  data->songs = songs;
+  data->backend = app_->collection_backend();
+  data->override_user_settings_ = true;
+  data->open_in_new_playlist_ = true;
+  data->name_for_new_playlist_ = name;
+  callbacks_.add_to_playlist(data);
+}
+
+void MainWindowShell::EditTags(const SongList &songs) { if (callbacks_.edit_tags) callbacks_.edit_tags(songs); }
+
+void MainWindowShell::Transcode(const SongList &songs) { if (callbacks_.transcode) callbacks_.transcode(songs); }
+
+void MainWindowShell::Organize(const SongList &songs) { if (callbacks_.organize) callbacks_.organize(songs); }
+
+void MainWindowShell::ShowCoverManager() { if (callbacks_.cover_manager) callbacks_.cover_manager(); }
+
+void MainWindowShell::ShowAlbum(const QString &album_key) { ItemActivated(u"album:"_s + album_key); }
+
+void MainWindowShell::ShowArtist(const QString &name) { ItemActivated(u"artist:"_s + name); }
+
+void MainWindowShell::ShowArtistInSplit(const QString &name) { ItemActivated(u"artists:"_s + name); }
+
 void MainWindowShell::ItemActivated(const QString &key) {
 
-  if (key == "home"_L1 || key == "albums"_L1 || key == "artists"_L1 || key == "tracks"_L1) {
-    SetCollectionGrouping(key);
+  if (key == "home"_L1) {
     ShowView(views_.collection, key);
+  }
+  else if (key == "albums"_L1) {
+    ShowPage(albums_page_, key, key);
+  }
+  else if (key == "tracks"_L1) {
+    ShowPage(tracks_page_, key, key);
+  }
+  else if (key == "artists"_L1 || key.startsWith("artists:"_L1)) {
+    if (key.startsWith("artists:"_L1)) artists_page_->SelectArtist(key.mid(8));
+    ShowPage(artists_page_, key, u"artists"_s, false);
+  }
+  else if (key.startsWith("album:"_L1)) {
+    album_page_->SetAlbum(key.mid(6));
+    ShowPage(album_page_, key, u"albums"_s);
+  }
+  else if (key.startsWith("artist:"_L1)) {
+    artist_page_->SetArtist(key.mid(7));
+    ShowPage(artist_page_, key, u"artists"_s);
   }
   else if (key == "youtubemusic"_L1) {
     ShowView(callbacks_.streaming_views().value(Song::Source::YouTubeMusic), key);
@@ -612,7 +716,21 @@ void MainWindowShell::UpdateNavigationButtons() {
 
 void MainWindowShell::SearchTextChanged(const QString &text) {
 
-  // The top bar search filters the collection, the same as the collection pane's search field.
+  // On a browse page that filters, the search filters the page; on the album and artist pages it goes to the tracks.
+  if (BrowsePage *page = qobject_cast<BrowsePage*>(pages_->currentWidget())) {
+    if (!page->can_filter()) {
+      if (text.isEmpty()) return;
+      const QString search = text;
+      ItemActivated(u"tracks"_s);
+      const QSignalBlocker blocker(search_);
+      search_->setText(search);
+      page = tracks_page_;
+    }
+    page->SetFilter(text);
+    return;
+  }
+
+  // Elsewhere it filters the collection, the same as the collection pane's search field.
   if (!views_.collection) return;
   if (QLineEdit *filter = views_.collection->filter_widget()->findChild<QLineEdit*>()) {
     if (filter->text() != text) filter->setText(text);

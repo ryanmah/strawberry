@@ -549,6 +549,9 @@ set(SOURCES
   src/rytunes/rytunesmainwindowshell.cpp
   src/rytunes/rytunessettingsdialog.cpp
   src/rytunes/rytunestranscodedialog.cpp
+  src/rytunes/rytuneslibrary.cpp
+  src/rytunes/rytunesbrowse.cpp
+  src/rytunes/rytunespages.cpp
   src/core/iconmapper.cpp
   src/core/scopedflag.cpp
   src/core/scopedtransaction.cpp
@@ -971,6 +974,9 @@ set(HEADERS
   src/rytunes/rytunesmainwindowshell.h
   src/rytunes/rytunessettingsdialog.h
   src/rytunes/rytunestranscodedialog.h
+  src/rytunes/rytuneslibrary.h
+  src/rytunes/rytunesbrowse.h
+  src/rytunes/rytunespages.h
   src/core/application.h
   src/core/player.h
   src/core/playerinterface.h
