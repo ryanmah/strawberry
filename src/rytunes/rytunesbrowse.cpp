@@ -172,6 +172,17 @@ QMenu *SongActionsMenu(BrowseHost *host, const SongList &songs, QWidget *parent,
   if (one_artist && host->library()->artist(artist)) {
     menu->addAction(QObject::tr("Go to artist"), menu, [host, artist]() { host->ShowArtist(artist); });
   }
+  // Search the artist or the album on YouTube Music.
+  if (host->HasYouTubeMusic()) {
+    const QString album = songs.first().album();
+    if (!artist.isEmpty()) {
+      menu->addAction(QObject::tr("Search “%1” on YouTube Music").arg(QString(artist).replace(u'&', u"&&"_s)), menu, [host, artist]() { host->SearchYouTubeMusic(artist); });
+    }
+    if (!album.isEmpty()) {
+      const QString query = artist.isEmpty() ? album : artist + u' ' + album;
+      menu->addAction(QObject::tr("Search “%1” on YouTube Music").arg(QString(album).replace(u'&', u"&&"_s)), menu, [host, query]() { host->SearchYouTubeMusic(query); });
+    }
+  }
   return menu;
 
 }

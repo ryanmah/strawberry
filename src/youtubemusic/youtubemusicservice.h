@@ -31,6 +31,7 @@
 
 #include "includes/shared_ptr.h"
 #include "core/song.h"
+#include "youtubemusicparser.h"
 #include "streaming/streamingservice.h"
 #include "constants/youtubemusicsettings.h"
 
@@ -71,6 +72,9 @@ class YouTubeMusicService : public StreamingService {
   bool enable_refresh_button() const override { return false; }
 
   int Search(const QString &text, const SearchType type) override;
+  // An album's songs or an artist's albums and singles, answered with AlbumBrowsed or ArtistBrowsed with the returned id.
+  int BrowseAlbum(const QString &browse_id);
+  int BrowseArtist(const QString &artist_id);
   void CancelSearch() override;
 
   bool can_download() const override { return true; }
@@ -98,6 +102,8 @@ class YouTubeMusicService : public StreamingService {
   void DownloadError(const QString &error);
   void DownloadsFinished(const int downloaded, const int skipped, const int failed);
   void DownloadsFailed(const SongList &songs, const QString &message);
+  void AlbumBrowsed(const int id, const YouTubeMusicParser::Album &album, const SongList &songs, const QString &error);
+  void ArtistBrowsed(const int id, const QList<YouTubeMusicParser::Album> &albums, const QString &error);
 
  private Q_SLOTS:
   void StartSearch();

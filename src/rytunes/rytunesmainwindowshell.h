@@ -105,6 +105,10 @@ class MainWindowShell : public QObject, public BrowseHost {
   void ShowAlbum(const QString &album_key) override;
   void ShowArtist(const QString &name) override;
   void ShowArtistInSplit(const QString &name) override;
+  bool HasYouTubeMusic() const override { return youtube_page_ != nullptr; }
+  void SearchYouTubeMusic(const QString &text) override;
+  void ShowYouTubeAlbum(const QString &browse_id) override;
+  void ShowYouTubeArtist(const QString &artist_id) override;
 
  private Q_SLOTS:
   void ItemActivated(const QString &key);

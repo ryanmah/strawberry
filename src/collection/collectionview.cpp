@@ -36,6 +36,7 @@
 #include <QStringList>
 #include <QUrl>
 #include <QMenu>
+#include <QMetaMethod>
 #include <QAction>
 #include <QMessageBox>
 #include <QSettings>
@@ -75,6 +76,9 @@ CollectionView::CollectionView(QWidget *parent)
       action_edit_lyrics_(nullptr),
       action_rescan_songs_(nullptr),
       action_show_in_browser_(nullptr),
+      action_goto_album_(nullptr),
+      action_search_youtube_artist_(nullptr),
+      action_search_youtube_album_(nullptr),
       action_show_in_various_(nullptr),
       action_no_show_in_various_(nullptr),
       action_delete_files_(nullptr),
@@ -162,6 +166,15 @@ void CollectionView::AddContextMenuActions(QMenu *menu) {
   action_edit_lyrics_ = menu->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &CollectionView::EditLyrics);
   action_show_in_browser_ = menu->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Show in file browser..."), this, &CollectionView::ShowInBrowser);
 
+  // ryTunes: go to the album page, or search the artist or album on YouTube Music. The texts are set with the selection.
+  menu->addSeparator();
+  action_goto_album_ = menu->addAction(tr("Go to album"), this, [this]() {
+    const SongList songs = GetSelectedSongs();
+    if (!songs.isEmpty()) Q_EMIT GoToAlbum(songs.first());
+  });
+  action_search_youtube_artist_ = menu->addAction(tr("Search artist on YouTube Music"), this, [this]() { Q_EMIT SearchYouTubeMusic(action_search_youtube_artist_->data().toString()); });
+  action_search_youtube_album_ = menu->addAction(tr("Search album on YouTube Music"), this, [this]() { Q_EMIT SearchYouTubeMusic(action_search_youtube_album_->data().toString()); });
+
   menu->addSeparator();
 
   action_rescan_songs_ = menu->addAction(tr("Rescan song(s)"), this, &CollectionView::RescanSongs);
@@ -214,6 +227,22 @@ void CollectionView::UpdateContextMenuActions(const bool has_selection) {
   action_copy_to_device_->setEnabled(has_selected_elements && regular_elements == regular_editable && device_manager_->connected_devices_model()->rowCount() > 0);
 
   action_show_in_browser_->setEnabled(has_selected_elements);
+
+  // ryTunes: named after the first selected song's artist and album.
+  const SongList songs = has_selected_elements ? GetSelectedSongs() : SongList();
+  const Song first = songs.isEmpty() ? Song() : songs.first();
+  const QString artist = first.effective_albumartist();
+  const QString album = first.album();
+  const bool can_go_to_album = isSignalConnected(QMetaMethod::fromSignal(&CollectionView::GoToAlbum)) && !album.isEmpty();
+  const bool can_search = isSignalConnected(QMetaMethod::fromSignal(&CollectionView::SearchYouTubeMusic));
+  action_goto_album_->setText(tr("Go to album “%1”").arg(QString(album).replace(u'&', u"&&"_s)));
+  action_goto_album_->setVisible(can_go_to_album);
+  action_search_youtube_artist_->setText(tr("Search “%1” on YouTube Music").arg(QString(artist).replace(u'&', u"&&"_s)));
+  action_search_youtube_artist_->setData(artist);
+  action_search_youtube_artist_->setVisible(can_search && !artist.isEmpty());
+  action_search_youtube_album_->setText(tr("Search “%1” on YouTube Music").arg(QString(album).replace(u'&', u"&&"_s)));
+  action_search_youtube_album_->setData(artist.isEmpty() ? album : artist + u' ' + album);
+  action_search_youtube_album_->setVisible(can_search && !album.isEmpty());
 
   action_delete_files_->setVisible(delete_files_);
   action_delete_files_->setEnabled(delete_files_ && has_selected_elements);

@@ -59,6 +59,11 @@ class BrowseHost {
   virtual void ShowAlbum(const QString &album_key) = 0;
   virtual void ShowArtist(const QString &name) = 0;
   virtual void ShowArtistInSplit(const QString &name) = 0;
+  // YouTube Music: search, an album page (browse ID) or an artist's discography (channel ID).
+  virtual bool HasYouTubeMusic() const = 0;
+  virtual void SearchYouTubeMusic(const QString &text) = 0;
+  virtual void ShowYouTubeAlbum(const QString &browse_id) = 0;
+  virtual void ShowYouTubeArtist(const QString &artist_id) = 0;
 };
 
 // Small building blocks shared by the pages.

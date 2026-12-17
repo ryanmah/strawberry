@@ -133,6 +133,29 @@ void YouTubeMusicService::ReloadSettings() {
 
 }
 
+int YouTubeMusicService::BrowseAlbum(const QString &browse_id) {
+
+  // A request of its own each time, it deletes itself when answered.
+  const int id = next_pending_search_id_++;  // Shares the ids of searches, so answers never mix up.
+  YouTubeMusicRequest *request = new YouTubeMusicRequest(this, network_, YouTubeMusicRequest::Type::SearchAlbums, this);
+  QObject::connect(request, &YouTubeMusicRequest::AlbumBrowsed, this, &YouTubeMusicService::AlbumBrowsed);
+  QObject::connect(request, &YouTubeMusicRequest::AlbumBrowsed, request, &QObject::deleteLater);
+  request->BrowseAlbum(id, browse_id);
+  return id;
+
+}
+
+int YouTubeMusicService::BrowseArtist(const QString &artist_id) {
+
+  const int id = next_pending_search_id_++;  // Shares the ids of searches, so answers never mix up.
+  YouTubeMusicRequest *request = new YouTubeMusicRequest(this, network_, YouTubeMusicRequest::Type::SearchArtists, this);
+  QObject::connect(request, &YouTubeMusicRequest::ArtistBrowsed, this, &YouTubeMusicService::ArtistBrowsed);
+  QObject::connect(request, &YouTubeMusicRequest::ArtistBrowsed, request, &QObject::deleteLater);
+  request->BrowseArtist(id, artist_id);
+  return id;
+
+}
+
 int YouTubeMusicService::Search(const QString &text, const SearchType type) {
 
   pending_search_id_ = next_pending_search_id_;

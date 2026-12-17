@@ -231,6 +231,39 @@ void YouTubeMusicRequest::SearchFinished(const QJsonObject &json, const QString 
 
 }
 
+void YouTubeMusicRequest::BrowseAlbum(const int query_id, const QString &browse_id) {
+
+  query_id_ = query_id;
+  Post(u"browse"_s, QJsonObject{{u"browseId"_s, browse_id}}, [this, browse_id](const QJsonObject &json, const QString &error) {
+    if (cancelled_) return;
+    if (!error.isEmpty()) {
+      Q_EMIT AlbumBrowsed(query_id_, Album(), SongList(), error);
+      return;
+    }
+    Album album = ParseAlbumPage(json, browse_id);
+    const QString album_artist = JoinArtists(album.artists);
+    SongList songs;
+    for (const Track &track : std::as_const(album.tracks)) songs << TrackToSong(track, service_->url_scheme(), album_artist);
+    Q_EMIT AlbumBrowsed(query_id_, album, songs, songs.isEmpty() ? tr("The album has no songs that can be played.") : QString());
+  });
+
+}
+
+void YouTubeMusicRequest::BrowseArtist(const int query_id, const QString &artist_id) {
+
+  query_id_ = query_id;
+  Post(u"browse"_s, QJsonObject{{u"browseId"_s, artist_id}}, [this](const QJsonObject &json, const QString &error) {
+    if (cancelled_) return;
+    if (!error.isEmpty()) {
+      Q_EMIT ArtistBrowsed(query_id_, QList<Album>(), error);
+      return;
+    }
+    const QList<Album> albums = ParseArtistAlbums(json);
+    Q_EMIT ArtistBrowsed(query_id_, albums, albums.isEmpty() ? tr("No albums were found for this artist.") : QString());
+  });
+
+}
+
 void YouTubeMusicRequest::QueueAlbum(const Album &album) {
 
   browse_queue_.enqueue(PendingBrowse{album.browse_id, JoinArtists(album.artists), false});

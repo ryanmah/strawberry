@@ -30,11 +30,14 @@
 #include "includes/shared_ptr.h"
 #include "core/song.h"
 #include "rytunespages.h"
+#include "youtubemusic/youtubemusicparser.h"
 
 class QLabel;
 class QPushButton;
 class QVBoxLayout;
 class QHBoxLayout;
+class QGridLayout;
+class QStackedWidget;
 class YouTubeMusicService;
 
 namespace RyTunes {
@@ -114,6 +117,17 @@ class YouTubePage : public BrowsePage {
   DownloadState State(const Song &song) const;
   void Download(const SongList &songs);
   void Play(const SongList &songs, const int row);
+  GradientColors BackdropColors() const override;
+
+  // The views of the page: the search results, one album, or an artist's albums and singles.
+  void ShowSearch();
+  bool showing_search() const;
+  QString query() const { return query_; }
+  void ShowAlbum(const QString &browse_id);
+  void ShowArtist(const QString &artist_id);
+  // Opens the album or artist of a result song, through the main window's history.
+  void OpenAlbumOf(const Song &song);
+  void OpenArtistOf(const Song &song);
 
  private Q_SLOTS:
   void StartSearch();
@@ -124,6 +138,8 @@ class YouTubePage : public BrowsePage {
   void JobFinished(const QString &video_id, const bool success);
   void DownloadError(const QString &error);
   void UpdateDownloadsPanel();
+  void AlbumBrowsed(const int id, const YouTubeMusicParser::Album &album, const SongList &songs, const QString &error);
+  void ArtistBrowsed(const int id, const QList<YouTubeMusicParser::Album> &albums, const QString &error);
 
  private:
   enum class Tab { Songs, Albums, Artists };
@@ -133,6 +149,9 @@ class YouTubePage : public BrowsePage {
   QList<SongList> GroupByAlbum(const SongList &songs) const;
   SongList VisibleSongs() const;
   void UpdateSaveSettings();
+  QWidget *BuildAlbumView();
+  QWidget *BuildArtistView();
+  QWidget *ArtistAlbumCard(const YouTubeMusicParser::Album &album, QWidget *parent);
 
  private:
   SharedPtr<YouTubeMusicService> service_;
@@ -154,6 +173,28 @@ class YouTubePage : public BrowsePage {
   QWidget *sections_;
   QVBoxLayout *sections_layout_;
   QWidget *results_holder_;
+
+  QStackedWidget *views_;
+  QWidget *search_view_;
+  // Album view
+  QString album_browse_id_;
+  int album_request_id_;
+  SongList album_songs_;
+  QLabel *album_cover_;
+  QLabel *album_overline_;
+  QLabel *album_title_;
+  QPushButton *album_artist_;
+  QLabel *album_meta_;
+  QLabel *album_status_;
+  YouTubeResultsView *album_tracks_;
+  QString album_artist_id_;
+  // Artist view
+  QString artist_id_;
+  int artist_request_id_;
+  QLabel *artist_title_;
+  QLabel *artist_meta_;
+  QWidget *artist_grid_;
+  QGridLayout *artist_grid_layout_;
 
   QLabel *downloads_counts_;
   QVBoxLayout *downloads_layout_;

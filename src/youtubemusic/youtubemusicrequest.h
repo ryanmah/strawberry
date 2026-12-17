@@ -53,6 +53,10 @@ class YouTubeMusicRequest : public QObject {
   void Search(const int query_id, const QString &text);
   void Cancel();
 
+  // One album page (browse ID starting with MPRE) with its tracks, or an artist's albums and singles (channel ID), for the ryTunes YouTube Music pages.
+  void BrowseAlbum(const int query_id, const QString &browse_id);
+  void BrowseArtist(const int query_id, const QString &artist_id);
+
   static constexpr char kApiUrl[] = "https://music.youtube.com/youtubei/v1";
 
   // Builds the JSON body with the WEB_REMIX client context, public for the tests.
@@ -60,6 +64,8 @@ class YouTubeMusicRequest : public QObject {
 
  Q_SIGNALS:
   void Results(const int id, const SongMap &songs, const QString &error);
+  void AlbumBrowsed(const int id, const YouTubeMusicParser::Album &album, const SongList &songs, const QString &error);
+  void ArtistBrowsed(const int id, const QList<YouTubeMusicParser::Album> &albums, const QString &error);
   void SongsAvailable(const int id, const SongMap &songs);
   void UpdateStatus(const int id, const QString &text);
   void ProgressSetMaximum(const int id, const int max);

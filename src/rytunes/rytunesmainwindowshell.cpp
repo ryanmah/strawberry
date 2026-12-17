@@ -56,6 +56,7 @@
 #include "core/mimedata.h"
 #include "collection/collectionmanager.h"
 #include "collection/collectionmodel.h"
+#include "collection/collectionview.h"
 #include "collection/savedgroupingmanager.h"
 #include "collection/collectionfilterwidget.h"
 #include "collection/collectionviewcontainer.h"
@@ -319,6 +320,12 @@ void MainWindowShell::BuildLayout() {
 #endif
   for (QWidget *page : {static_cast<QWidget*>(albums_page_), static_cast<QWidget*>(album_page_), static_cast<QWidget*>(artist_page_), static_cast<QWidget*>(artists_page_), static_cast<QWidget*>(tracks_page_), static_cast<QWidget*>(now_playing_page_)}) {
     pages_->addWidget(page);
+  }
+  // The collection pane's "Go to album" and YouTube Music searches.
+  if (views_.collection) {
+    CollectionView *collection_view = views_.collection->view();
+    QObject::connect(collection_view, &CollectionView::GoToAlbum, this, [this](const Song &song) { ShowAlbum(Library::AlbumKey(song)); });
+    if (youtube_page_) QObject::connect(collection_view, &CollectionView::SearchYouTubeMusic, this, &MainWindowShell::SearchYouTubeMusic);
   }
   for (BrowsePage *page : pages_->findChildren<BrowsePage*>(Qt::FindDirectChildrenOnly)) {
     QObject::connect(page, &BrowsePage::BackdropColorsChanged, this, [this, page]() {
@@ -645,6 +652,17 @@ void MainWindowShell::ShowArtist(const QString &name) { ItemActivated(u"artist:"
 
 void MainWindowShell::ShowArtistInSplit(const QString &name) { ItemActivated(u"artists:"_s + name); }
 
+void MainWindowShell::SearchYouTubeMusic(const QString &text) {
+  // Opens the YouTube Music results and searches, like typing in the top bar on that page.
+  if (!youtube_page_) return;
+  ItemActivated(u"youtubemusic"_s);
+  search_->setText(text);
+}
+
+void MainWindowShell::ShowYouTubeAlbum(const QString &browse_id) { ItemActivated(u"ytalbum:"_s + browse_id); }
+
+void MainWindowShell::ShowYouTubeArtist(const QString &artist_id) { ItemActivated(u"ytartist:"_s + artist_id); }
+
 void MainWindowShell::ItemActivated(const QString &key) {
 
   if (key == "home"_L1) {
@@ -669,9 +687,27 @@ void MainWindowShell::ItemActivated(const QString &key) {
     ShowPage(artist_page_, key, u"artists"_s);
   }
   else if (key == "youtubemusic"_L1) {
-    if (youtube_page_) ShowPage(youtube_page_, key, key);
-    else ShowView(callbacks_.streaming_views().value(Song::Source::YouTubeMusic), key);
+#ifdef HAVE_YOUTUBEMUSIC
+    if (YouTubePage *page = qobject_cast<YouTubePage*>(youtube_page_)) {
+      page->ShowSearch();
+      ShowPage(page, key, key);
+      // Back on the results, the search field shows their query again.
+      const QSignalBlocker blocker(search_);
+      search_->setText(page->query());
+    }
+    else
+#endif
+    ShowView(callbacks_.streaming_views().value(Song::Source::YouTubeMusic), key);
   }
+#ifdef HAVE_YOUTUBEMUSIC
+  else if (key.startsWith("ytalbum:"_L1) || key.startsWith("ytartist:"_L1)) {
+    if (YouTubePage *page = qobject_cast<YouTubePage*>(youtube_page_)) {
+      if (key.startsWith("ytalbum:"_L1)) page->ShowAlbum(key.mid(8));
+      else page->ShowArtist(key.mid(9));
+      ShowPage(page, key, u"youtubemusic"_s);
+    }
+  }
+#endif
   else if (key.startsWith("streaming:"_L1)) {
     ShowView(callbacks_.streaming_views().value(Song::SourceFromText(key.mid(10))), key);
   }
@@ -763,6 +799,16 @@ void MainWindowShell::UpdateNavigationButtons() {
 void MainWindowShell::SearchTextChanged(const QString &text) {
 
   // On a browse page that filters, the search filters the page; on the album and artist pages it goes to the tracks.
+#ifdef HAVE_YOUTUBEMUSIC
+  if (YouTubePage *youtube = qobject_cast<YouTubePage*>(pages_->currentWidget()); youtube && !youtube->showing_search()) {
+    const QString search = text;
+    ItemActivated(u"youtubemusic"_s);
+    const QSignalBlocker blocker(search_);
+    search_->setText(search);
+    youtube->SetFilter(search);
+    return;
+  }
+#endif
   if (BrowsePage *page = qobject_cast<BrowsePage*>(pages_->currentWidget())) {
     if (!page->can_filter()) {
       if (text.isEmpty()) return;

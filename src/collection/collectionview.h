@@ -88,6 +88,9 @@ class CollectionView : public CollectionTreeView {
   void TotalArtistCountUpdated_();
   void TotalAlbumCountUpdated_();
   void Error(const QString &error);
+  // ryTunes: the menu shows "Go to album" and the YouTube Music searches when these are connected.
+  void GoToAlbum(const Song &song);
+  void SearchYouTubeMusic(const QString &text);
 
  protected:
   QString EmptyTitleText() const override;
@@ -135,6 +138,9 @@ class CollectionView : public CollectionTreeView {
   QAction *action_edit_lyrics_;
   QAction *action_rescan_songs_;
   QAction *action_show_in_browser_;
+  QAction *action_goto_album_;
+  QAction *action_search_youtube_artist_;
+  QAction *action_search_youtube_album_;
   QAction *action_show_in_various_;
   QAction *action_no_show_in_various_;
   QAction *action_delete_files_;

@@ -31,6 +31,11 @@
 #include <QMenu>
 #include <QDir>
 #include <QFrame>
+#include <QStackedWidget>
+#include <QGridLayout>
+
+#include <functional>
+#include <utility>
 
 #include "core/application.h"
 #include "utilities/timeutils.h"
@@ -68,6 +73,21 @@ QPixmap Rounded(const QPixmap &source, const int size, const qreal radius) {
   painter.drawPixmap(QRect(0, 0, size, size), source);
   return pixmap;
 }
+
+// Calls a function when the widget is clicked, for labels that act as links.
+class ClickFilter : public QObject {
+ public:
+  ClickFilter(QWidget *widget, std::function<void()> on_click) : QObject(widget), on_click_(std::move(on_click)) {
+    widget->installEventFilter(this);
+    widget->setCursor(Qt::PointingHandCursor);
+  }
+  bool eventFilter(QObject *object, QEvent *event) override {
+    if (event->type() == QEvent::MouseButtonRelease && static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) on_click_();
+    return QObject::eventFilter(object, event);
+  }
+ private:
+  std::function<void()> on_click_;
+};
 
 void DrawProgress(QPainter *painter, const QRect &rect, const int percent) {
   // A 70px accent bar plus the percentage.
@@ -166,7 +186,8 @@ void YouTubeResultsView::resizeEvent(QResizeEvent *e) {
   QTreeView::resizeEvent(e);
   const int width = viewport()->width();
   const int fixed = 64 + 130;
-  header()->resizeSection(0, (width - fixed) * 55 / 100);
+  const bool album_hidden = isColumnHidden(static_cast<int>(YouTubeResultsModel::Column::Album));
+  header()->resizeSection(0, album_hidden ? width - fixed : (width - fixed) * 55 / 100);
   header()->resizeSection(1, (width - fixed) * 45 / 100);
   header()->resizeSection(2, 64);
   header()->resizeSection(3, 130);
@@ -174,6 +195,13 @@ void YouTubeResultsView::resizeEvent(QResizeEvent *e) {
 
 void YouTubeResultsView::mouseMoveEvent(QMouseEvent *e) {
   const QModelIndex idx = indexAt(e->pos());
+  // Links: the album column and the artist line.
+  bool link = false;
+  if (idx.isValid()) {
+    const Song song = model_->songs().value(idx.row());
+    link = (idx.column() == static_cast<int>(YouTubeResultsModel::Column::Album) && !song.album_id().isEmpty() && !header()->isHidden()) || (idx.column() == static_cast<int>(YouTubeResultsModel::Column::Song) && !song.artist_id().isEmpty() && e->pos().y() > visualRect(idx).center().y() + 2);
+  }
+  viewport()->setCursor(link ? Qt::PointingHandCursor : Qt::ArrowCursor);
   if (idx.row() != hover_.row()) {
     hover_ = idx;
     viewport()->update();
@@ -191,6 +219,21 @@ void YouTubeResultsView::mouseReleaseEvent(QMouseEvent *e) {
 
   // The Download button in the status column.
   const QModelIndex idx = indexAt(e->pos());
+  // The album name opens the album, the artist line under the title opens the artist.
+  if (e->button() == Qt::LeftButton && idx.isValid() && !(e->modifiers() & (Qt::ControlModifier | Qt::ShiftModifier))) {
+    const Song song = model_->songs().value(idx.row());
+    const QRect cell = visualRect(idx);
+    if (idx.column() == static_cast<int>(YouTubeResultsModel::Column::Album) && !song.album_id().isEmpty() && !header()->isHidden()) {
+      page_->OpenAlbumOf(song);
+      e->accept();
+      return;
+    }
+    if (idx.column() == static_cast<int>(YouTubeResultsModel::Column::Song) && !song.artist_id().isEmpty() && e->pos().y() > cell.center().y() + 2) {
+      page_->OpenArtistOf(song);
+      e->accept();
+      return;
+    }
+  }
   if (e->button() == Qt::LeftButton && idx.isValid() && idx.column() == static_cast<int>(YouTubeResultsModel::Column::Status)) {
     const Song song = model_->songs().value(idx.row());
     const DownloadState state = page_->State(song);
@@ -321,14 +364,21 @@ YouTubePage::YouTubePage(BrowseHost *host, SharedPtr<YouTubeMusicService> servic
       open_settings_(open_settings),
       tab_(Tab::Songs),
       hide_downloads_(false),
-      search_id_(0) {
+      search_id_(0),
+      views_(nullptr),
+      search_view_(nullptr),
+      album_request_id_(-1),
+      artist_request_id_(-1) {
 
   QHBoxLayout *layout = new QHBoxLayout(this);
   layout->setContentsMargins(44, 4, 28, 16);
   layout->setSpacing(24);
 
-  // Left: header, tabs, album cards and the results.
-  QVBoxLayout *left = new QVBoxLayout;
+  // Left: the search results (header, tabs, album cards and songs), an album, or an artist.
+  views_ = new QStackedWidget(this);
+  search_view_ = new QWidget(views_);
+  QVBoxLayout *left = new QVBoxLayout(search_view_);
+  left->setContentsMargins(0, 0, 0, 0);
   left->setSpacing(0);
   left->addWidget(Kit::Overline(tr("YouTube Music"), this));
   left->addSpacing(4);
@@ -391,7 +441,10 @@ YouTubePage::YouTubePage(BrowseHost *host, SharedPtr<YouTubeMusicService> servic
   sections_area->setProperty("sections", true);
   holder_layout->addWidget(sections_area, 1);
   left->addWidget(results_holder_, 1);
-  layout->addLayout(left, 1);
+  views_->addWidget(search_view_);
+  views_->addWidget(BuildAlbumView());
+  views_->addWidget(BuildArtistView());
+  layout->addWidget(views_, 1);
 
   // Right: the downloads panel.
   QFrame *panel = new QFrame(this);
@@ -459,6 +512,8 @@ YouTubePage::YouTubePage(BrowseHost *host, SharedPtr<YouTubeMusicService> servic
     QObject::connect(&*service_, &StreamingService::SearchResults, this, &YouTubePage::SearchResults);
     QObject::connect(&*service_, &StreamingService::SearchUpdateStatus, this, &YouTubePage::SearchStatus);
     QObject::connect(&*service_, &YouTubeMusicService::DownloadError, this, &YouTubePage::DownloadError);
+    QObject::connect(&*service_, &YouTubeMusicService::AlbumBrowsed, this, &YouTubePage::AlbumBrowsed);
+    QObject::connect(&*service_, &YouTubeMusicService::ArtistBrowsed, this, &YouTubePage::ArtistBrowsed);
     if (YouTubeMusicDownloader *downloader = service_->downloader()) {
       QObject::connect(downloader, &YouTubeMusicDownloader::SongQueued, this, &YouTubePage::JobQueued);
       QObject::connect(downloader, &YouTubeMusicDownloader::SongProgress, this, &YouTubePage::JobProgress);
@@ -619,6 +674,10 @@ QWidget *YouTubePage::AlbumCard(const SongList &songs, QWidget *parent) {
   text->addStretch();
   QLabel *title = Kit::Label(first.album(), 14, QFont::Bold, u"rtSectionTitle"_s, card);
   title->setMinimumWidth(80);
+  if (!first.album_id().isEmpty()) {
+    new ClickFilter(cover, [this, first]() { OpenAlbumOf(first); });
+    new ClickFilter(title, [this, first]() { OpenAlbumOf(first); });
+  }
   text->addWidget(title);
   QStringList meta{tr("Album")};
   if (first.year() > 0) meta << QString::number(first.year());
@@ -665,11 +724,18 @@ QWidget *YouTubePage::AlbumSectionWidget(const SongList &songs, QWidget *parent)
   QHBoxLayout *header = new QHBoxLayout;
   QVBoxLayout *titles = new QVBoxLayout;
   titles->setSpacing(2);
-  titles->addWidget(Kit::Label(first.album(), 20, QFont::Bold, u"rtSectionTitle"_s, section));
+  QLabel *section_title = Kit::Label(first.album(), 20, QFont::Bold, u"rtSectionTitle"_s, section);
+  titles->addWidget(section_title);
+  if (!first.album_id().isEmpty()) {
+    new ClickFilter(section_title, [this, first]() { OpenAlbumOf(first); });
+    new ClickFilter(cover, [this, first]() { OpenAlbumOf(first); });
+  }
   QStringList meta{first.artist()};
   if (first.year() > 0) meta << QString::number(first.year());
   meta << (songs.count() == 1 ? tr("1 song") : tr("%1 songs").arg(songs.count()));
-  titles->addWidget(Kit::Label(meta.join(u" · "_s), 12, QFont::Normal, u"rtSecondary"_s, section));
+  QLabel *section_meta = Kit::Label(meta.join(u" · "_s), 12, QFont::Normal, u"rtSecondary"_s, section);
+  titles->addWidget(section_meta);
+  if (!first.artist_id().isEmpty()) new ClickFilter(section_meta, [this, first]() { OpenArtistOf(first); });
   header->addLayout(titles, 1);
   QPushButton *play = Kit::Pill(tr("Play"), section, u"play"_s);
   QObject::connect(play, &QPushButton::clicked, this, [this, songs]() { Play(songs, 0); });
@@ -857,6 +923,262 @@ void YouTubePage::UpdateSaveSettings() {
   setting_directory_->setText(QFontMetrics(setting_directory_->font()).elidedText(directory.isEmpty() ? tr("Not set") : directory, Qt::ElideMiddle, 160));
   setting_directory_->setToolTip(directory);
 
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Album and artist views
+
+QWidget *YouTubePage::BuildAlbumView() {
+
+  QWidget *view = new QWidget(views_);
+  QVBoxLayout *layout = new QVBoxLayout(view);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(0);
+
+  // Hero: cover, ALBUM · YOUTUBE MUSIC, title, artist · year · songs, Play and Download album.
+  QHBoxLayout *hero = new QHBoxLayout;
+  hero->setSpacing(28);
+  album_cover_ = new QLabel(view);
+  album_cover_->setFixedSize(200, 200);
+  hero->addWidget(album_cover_, 0, Qt::AlignTop);
+  QVBoxLayout *info = new QVBoxLayout;
+  info->setSpacing(6);
+  info->addStretch();
+  album_overline_ = Kit::Overline(tr("Album · YouTube Music"), view);
+  info->addWidget(album_overline_);
+  album_title_ = Kit::Label(QString(), 48, QFont::ExtraBold, u"rtHeroTitle"_s, view);
+  album_title_->setWordWrap(true);
+  info->addWidget(album_title_);
+  QHBoxLayout *meta = new QHBoxLayout;
+  meta->setSpacing(8);
+  album_artist_ = new QPushButton(view);
+  album_artist_->setObjectName(u"rtWhiteLink"_s);
+  album_artist_->setFont(Theme::Font(14, QFont::DemiBold));
+  album_artist_->setCursor(Qt::PointingHandCursor);
+  QObject::connect(album_artist_, &QPushButton::clicked, this, [this]() { if (!album_artist_id_.isEmpty()) host_->ShowYouTubeArtist(album_artist_id_); });
+  album_meta_ = Kit::Label(QString(), 14, QFont::Normal, u"rtSecondary"_s, view);
+  meta->addWidget(album_artist_);
+  meta->addWidget(album_meta_);
+  meta->addStretch();
+  info->addLayout(meta);
+  info->addSpacing(12);
+  QHBoxLayout *buttons = new QHBoxLayout;
+  buttons->setSpacing(10);
+  QPushButton *play = Kit::Pill(tr("Play"), view, u"play"_s, true);
+  play->setObjectName(u"rtBigPill"_s);
+  QPushButton *shuffle = Kit::Pill(tr("Shuffle"), view, u"shuffle"_s);
+  shuffle->setObjectName(u"rtBigPill"_s);
+  QPushButton *download = Kit::Pill(tr("Download album"), view, u"download"_s);
+  download->setObjectName(u"rtBigPill"_s);
+  QObject::connect(play, &QPushButton::clicked, this, [this]() { Play(album_songs_, 0); });
+  QObject::connect(shuffle, &QPushButton::clicked, this, [this]() { if (!album_songs_.isEmpty()) host_->PlaySongs(album_songs_, 0, true); });
+  QObject::connect(download, &QPushButton::clicked, this, [this]() { Download(album_songs_); });
+  buttons->addWidget(play);
+  buttons->addWidget(shuffle);
+  buttons->addWidget(download);
+  buttons->addStretch();
+  info->addLayout(buttons);
+  hero->addLayout(info, 1);
+  layout->addLayout(hero);
+  layout->addSpacing(18);
+  album_status_ = Kit::Label(QString(), 13, QFont::Normal, u"rtSecondary"_s, view);
+  layout->addWidget(album_status_);
+  album_tracks_ = new YouTubeResultsView(this, view);
+  album_tracks_->setColumnHidden(static_cast<int>(YouTubeResultsModel::Column::Album), true);  // It's this album.
+  layout->addWidget(album_tracks_, 1);
+  QObject::connect(library_, &Library::CoverLoaded, this, [this](const QString &key) {
+    if (album_songs_.isEmpty() || Library::SongCoverKey(album_songs_.first()) != key) return;
+    album_cover_->setPixmap(Rounded(library_->SongCover(album_songs_.first(), 400), 200, 4));
+    Q_EMIT BackdropColorsChanged();
+  });
+  QObject::connect(library_, &Library::CoverLoaded, album_tracks_->viewport(), qOverload<>(&QWidget::update));
+  return view;
+
+}
+
+QWidget *YouTubePage::BuildArtistView() {
+
+  QWidget *view = new QWidget(views_);
+  QVBoxLayout *layout = new QVBoxLayout(view);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(4);
+  layout->addWidget(Kit::Overline(tr("Artist · YouTube Music"), view));
+  artist_title_ = Kit::Label(QString(), 56, QFont::ExtraBold, u"rtHeroTitle"_s, view);
+  artist_title_->setWordWrap(true);
+  layout->addWidget(artist_title_);
+  artist_meta_ = Kit::Label(QString(), 14, QFont::Normal, u"rtSecondary"_s, view);
+  layout->addWidget(artist_meta_);
+  layout->addSpacing(18);
+
+  artist_grid_ = new QWidget;
+  artist_grid_->setObjectName(u"rtBrowsePage"_s);
+  artist_grid_layout_ = new QGridLayout(artist_grid_);
+  artist_grid_layout_->setContentsMargins(0, 0, 12, 12);
+  artist_grid_layout_->setHorizontalSpacing(22);
+  artist_grid_layout_->setVerticalSpacing(22);
+  QScrollArea *area = new QScrollArea(view);
+  area->setObjectName(u"rtPageScroll"_s);
+  area->setWidgetResizable(true);
+  area->setFrameShape(QFrame::NoFrame);
+  area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  area->setWidget(artist_grid_);
+  layout->addWidget(area, 1);
+  return view;
+
+}
+
+QWidget *YouTubePage::ArtistAlbumCard(const YouTubeMusicParser::Album &album, QWidget *parent) {
+
+  // A cover with title and "Album · 2021", which opens the album.
+  constexpr int kSize = 170;
+  Song cover_song;
+  cover_song.set_album(album.title);
+  cover_song.set_art_automatic(album.thumbnail);
+  QWidget *card = new QWidget(parent);
+  card->setFixedWidth(kSize);
+  QVBoxLayout *layout = new QVBoxLayout(card);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(3);
+  QLabel *cover = new QLabel(card);
+  cover->setFixedSize(kSize, kSize);
+  cover->setPixmap(Rounded(library_->SongCover(cover_song, kSize * 2), kSize, 4));
+  const QString cover_key = Library::SongCoverKey(cover_song);
+  QObject::connect(library_, &Library::CoverLoaded, cover, [this, cover, cover_song, cover_key](const QString &key) {
+    if (key == cover_key) cover->setPixmap(Rounded(library_->SongCover(cover_song, kSize * 2), kSize, 4));
+  });
+  layout->addWidget(cover);
+  layout->addSpacing(6);
+  QLabel *title = Kit::Label(album.title, 14, QFont::DemiBold, u"rtSectionTitle"_s, card);
+  title->setText(QFontMetrics(title->font()).elidedText(album.title, Qt::ElideRight, kSize));
+  title->setToolTip(album.title);
+  layout->addWidget(title);
+  QStringList meta;
+  meta << (album.type.isEmpty() ? tr("Album") : album.type);
+  if (album.year > 0) meta << QString::number(album.year);
+  layout->addWidget(Kit::Label(meta.join(u" · "_s), 12, QFont::Normal, u"rtTertiary"_s, card));
+  const QString browse_id = album.browse_id;
+  new ClickFilter(cover, [this, browse_id]() { host_->ShowYouTubeAlbum(browse_id); });
+  new ClickFilter(title, [this, browse_id]() { host_->ShowYouTubeAlbum(browse_id); });
+  return card;
+
+}
+
+bool YouTubePage::showing_search() const { return views_->currentWidget() == search_view_; }
+
+void YouTubePage::ShowSearch() {
+  views_->setCurrentWidget(search_view_);
+  Q_EMIT BackdropColorsChanged();
+}
+
+void YouTubePage::ShowAlbum(const QString &browse_id) {
+
+  views_->setCurrentIndex(1);
+  if (browse_id == album_browse_id_ && !album_songs_.isEmpty()) {
+    Q_EMIT BackdropColorsChanged();
+    return;
+  }
+  album_browse_id_ = browse_id;
+  album_songs_.clear();
+  album_artist_id_.clear();
+  album_tracks_->results_model()->SetSongs(SongList());
+  album_cover_->setPixmap(Rounded(Library::Placeholder(browse_id, 400), 200, 4));
+  album_title_->setText(QString());
+  album_artist_->setText(QString());
+  album_meta_->setText(QString());
+  album_status_->setText(tr("Loading the album…"));
+  album_status_->show();
+  album_request_id_ = service_ ? service_->BrowseAlbum(browse_id) : -1;
+  Q_EMIT BackdropColorsChanged();
+
+}
+
+void YouTubePage::AlbumBrowsed(const int id, const YouTubeMusicParser::Album &album, const SongList &songs, const QString &error) {
+
+  if (id != album_request_id_) return;
+  album_request_id_ = -1;
+  album_songs_ = songs;
+  if (!error.isEmpty() && songs.isEmpty()) {
+    album_status_->setText(error);
+    return;
+  }
+  album_status_->hide();
+  album_title_->setText(album.title);
+  album_title_->setFont(Theme::Font(album.title.length() > 28 ? 34 : 48, QFont::ExtraBold));
+  album_overline_->setText((album.type.isEmpty() ? tr("Album") : album.type).toUpper() + u" · "_s + tr("YouTube Music").toUpper());
+  const QString artist = YouTubeMusicParser::JoinArtists(album.artists);
+  album_artist_->setText(QString(artist).replace(u'&', u"&&"_s));
+  album_artist_id_ = album.artists.isEmpty() ? QString() : album.artists.first().id;
+  album_artist_->setEnabled(!album_artist_id_.isEmpty());
+  QStringList meta;
+  if (album.year > 0) meta << QString::number(album.year);
+  meta << (songs.count() == 1 ? tr("1 song") : tr("%1 songs").arg(songs.count()));
+  qint64 length = 0;
+  for (const Song &song : songs) length += qMax(0LL, song.length_nanosec());
+  if (length > 0) meta << tr("%1 min").arg(length / 1000000000LL / 60);
+  album_meta_->setText(u"·  "_s + meta.join(u"  ·  "_s));
+  album_tracks_->results_model()->SetSongs(songs);
+  if (!songs.isEmpty()) album_cover_->setPixmap(Rounded(library_->SongCover(songs.first(), 400), 200, 4));
+  Q_EMIT BackdropColorsChanged();
+
+}
+
+void YouTubePage::ShowArtist(const QString &artist_id) {
+
+  views_->setCurrentIndex(2);
+  Q_EMIT BackdropColorsChanged();
+  if (artist_id == artist_id_ && artist_request_id_ == -1 && artist_grid_layout_->count() > 0) return;
+  artist_id_ = artist_id;
+  while (QLayoutItem *item = artist_grid_layout_->takeAt(0)) {
+    if (item->widget()) item->widget()->deleteLater();
+    delete item;
+  }
+  artist_title_->setText(property("artist_name").toString());
+  artist_meta_->setText(tr("Loading the discography…"));
+  artist_request_id_ = service_ ? service_->BrowseArtist(artist_id) : -1;
+
+}
+
+void YouTubePage::ArtistBrowsed(const int id, const QList<YouTubeMusicParser::Album> &albums, const QString &error) {
+
+  if (id != artist_request_id_) return;
+  artist_request_id_ = -1;
+  if (albums.isEmpty()) {
+    artist_meta_->setText(error);
+    return;
+  }
+  // The name comes with the albums when the artist was opened from somewhere without it.
+  for (const YouTubeMusicParser::Album &album : albums) {
+    for (const YouTubeMusicParser::Artist &artist : album.artists) {
+      if (artist.id == artist_id_ && !artist.name.isEmpty()) artist_title_->setText(artist.name);
+    }
+  }
+  if (artist_title_->text().isEmpty() && !albums.first().artists.isEmpty()) artist_title_->setText(albums.first().artists.first().name);
+  int singles = 0;
+  for (const YouTubeMusicParser::Album &album : albums) singles += album.type.compare("Album"_L1, Qt::CaseInsensitive) == 0 ? 0 : 1;
+  artist_meta_->setText(tr("%1 albums · %2 singles and EPs").arg(albums.count() - singles).arg(singles));
+  constexpr int kColumns = 5;
+  for (int i = 0; i < albums.count(); ++i) {
+    artist_grid_layout_->addWidget(ArtistAlbumCard(albums[i], artist_grid_), i / kColumns, i % kColumns, Qt::AlignTop | Qt::AlignLeft);
+  }
+  artist_grid_layout_->setRowStretch(static_cast<int>((albums.count() + kColumns - 1) / kColumns), 1);
+  artist_grid_layout_->setColumnStretch(kColumns, 1);
+
+}
+
+void YouTubePage::OpenAlbumOf(const Song &song) {
+  if (!song.album_id().isEmpty()) host_->ShowYouTubeAlbum(song.album_id());
+}
+
+void YouTubePage::OpenArtistOf(const Song &song) {
+  if (song.artist_id().isEmpty()) return;
+  setProperty("artist_name", song.artist().section(u", "_s, 0, 0));
+  host_->ShowYouTubeArtist(song.artist_id());
+}
+
+GradientColors YouTubePage::BackdropColors() const {
+  // The album view takes the cover's colours, the other views are warm.
+  if (views_ && views_->currentIndex() == 1 && !album_songs_.isEmpty()) return Backdrop::ColorsFromImage(library_->SongCoverImage(album_songs_.first()));
+  return Backdrop::WarmColors();
 }
 
 }  // namespace RyTunes
