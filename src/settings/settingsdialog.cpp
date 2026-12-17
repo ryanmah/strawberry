@@ -58,6 +58,7 @@
 #include "settingsdialog.h"
 #include "rytunes/rytunestheme.h"
 #include "rytunes/rytunessettingsdialog.h"
+#include "rytunes/rytunesupdatessettingspage.h"
 #include "settingspage.h"
 #include "settingsitemdelegate.h"
 #include "behavioursettingspage.h"
@@ -159,6 +160,7 @@ SettingsDialog::SettingsDialog(const SharedPtr<Player> player,
 #endif
   AddPage(Page::Transcoding, new TranscoderSettingsPage(this, this), general);
   AddPage(Page::Proxy, new NetworkProxySettingsPage(this, this), general);
+  AddPage(Page::Updates, new RyTunes::UpdatesSettingsPage(this, network, this), general);
 
   QTreeWidgetItem *iface = AddCategory(tr("User interface"));
   AddPage(Page::Appearance, new AppearanceSettingsPage(this, appearance, this), iface);

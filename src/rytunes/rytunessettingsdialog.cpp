@@ -237,6 +237,7 @@ QString SettingsDialogStyler::Description(const QWidget *page) {
     {u"AcoustidSettingsPage"_s, QT_TR_NOOP("Identify songs by their audio fingerprint.")},
     {u"TranscoderSettingsPage"_s, QT_TR_NOOP("Encoder settings for converting your music to other formats.")},
     {u"NetworkProxySettingsPage"_s, QT_TR_NOOP("How ryTunes connects to the internet.")},
+    {u"RyTunes::UpdatesSettingsPage"_s, QT_TR_NOOP("Get new ryTunes builds as they're published.")},
     {u"AppearanceSettingsPage"_s, QT_TR_NOOP("Style, colours, backgrounds and icons.")},
     {u"ContextSettingsPage"_s, QT_TR_NOOP("What the Now Playing screen shows and its fonts.")},
     {u"NotificationsSettingsPage"_s, QT_TR_NOOP("Pop-ups when the song changes or playback pauses.")},

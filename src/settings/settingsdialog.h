@@ -104,6 +104,7 @@ class SettingsDialog : public QDialog {
     Jellyfin,
     YouTubeMusic,
     Radio,
+    Updates,  // ryTunes
   };
 
   enum Role {

@@ -4,4 +4,7 @@
 #define STRAWBERRY_VERSION_DISPLAY "${STRAWBERRY_VERSION_DISPLAY}"
 #define STRAWBERRY_VERSION_PACKAGE "${STRAWBERRY_VERSION_PACKAGE}"
 
+// ryTunes: the CI build number (the installer workflow's run number), 0 for local builds. The updater compares it with the newest release.
+#define RYTUNES_BUILD ${RYTUNES_BUILD}
+
 #endif  // VERSION_H_IN

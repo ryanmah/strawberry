@@ -553,6 +553,8 @@ set(SOURCES
   src/rytunes/rytunesbrowse.cpp
   src/rytunes/rytunespages.cpp
   src/rytunes/rytunesnowplaying.cpp
+  src/rytunes/rytunesupdater.cpp
+  src/rytunes/rytunesupdatessettingspage.cpp
   src/core/iconmapper.cpp
   src/core/scopedflag.cpp
   src/core/scopedtransaction.cpp
@@ -979,6 +981,8 @@ set(HEADERS
   src/rytunes/rytunesbrowse.h
   src/rytunes/rytunespages.h
   src/rytunes/rytunesnowplaying.h
+  src/rytunes/rytunesupdater.h
+  src/rytunes/rytunesupdatessettingspage.h
   src/core/application.h
   src/core/player.h
   src/core/playerinterface.h

@@ -3,8 +3,9 @@ name: Windows installer (ryTunes)
 # Builds the 64-bit Windows installer for this fork with the same MXE cross-compile image upstream uses.
 # The upstream build.yaml Windows job only runs in strawberrymusicplayer/strawberry, this one runs in the fork.
 #
-# - Push to the youtube-music branch, or run it by hand from the Actions tab: the installer is attached to the run as an artifact.
-# - Push a tag like v1.2.15-ytm1: the installer is also published as a GitHub Release.
+# - Push to the youtube-music branch, push a tag, or run it by hand from the Actions tab.
+# - Every run is ryTunes build <run number>: the number is built into the app, and the installer is published as the
+#   GitHub Release build-<run number>, which the updater in Settings → Updates looks for. It is also attached to the run as an artifact.
 
 on:
   workflow_dispatch:
@@ -80,6 +81,7 @@ jobs:
           -DENABLE_GPOD=OFF
           -DENABLE_SPOTIFY=OFF
           -DENABLE_YOUTUBEMUSIC=ON
+          -DRYTUNES_BUILD=${{ github.run_number }}
           -DCREATE_SOURCE_API_CREDENTIALS=OFF
           -DAPI_CREDENTIALS_ENCRYPTION_KEY="$(openssl rand -hex 32)"
 
@@ -183,12 +185,25 @@ jobs:
             build/ryTunesSetup*.exe.sha256sum
           if-no-files-found: error
 
+      - name: Release notes
+        run: |
+          {
+            echo "ryTunes build ${{ github.run_number }} for Windows (64-bit)."
+            echo
+            git log -1 --pretty=format:'%s%n%n%b' "${{ github.sha }}" | head -c 3000
+            echo
+            echo
+            echo "yt-dlp and Deno are included. Opus and MP3 downloads also need ffmpeg (winget install ffmpeg)."
+          } > release-notes.md
+
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: ryTunes ${{github.ref_name}}
-          body: Windows 64-bit installer with the YouTube Music tab. yt-dlp is included. Opus and MP3 downloads also need ffmpeg (winget install ffmpeg).
+          tag_name: build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: ryTunes build ${{ github.run_number }}
+          body_path: release-notes.md
+          make_latest: true
           files: |
             build/ryTunesSetup*.exe
             build/ryTunesSetup*.exe.sha256sum

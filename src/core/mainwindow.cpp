@@ -90,6 +90,7 @@
 #include "rytunes/rytunesbranding.h"
 #include "rytunes/rytunestheme.h"
 #include "rytunes/rytunesmainwindowshell.h"
+#include "rytunes/rytunesupdater.h"
 #include "core/logging.h"
 
 #include "mainwindow.h"
@@ -1190,6 +1191,9 @@ MainWindow::MainWindow(Application *app,
 #endif
     new RyTunes::MainWindowShell(this, ui_, app_, views, callbacks);
   }
+
+  // ryTunes: looks for a newer build once a day, when enabled in Settings → Updates.
+  RyTunes::Updater::CheckOnStartup(app_->network(), this);
 
   qLog(Debug) << "Started" << QThread::currentThread();
   initialized_ = true;
