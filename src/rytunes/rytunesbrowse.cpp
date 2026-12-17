@@ -643,10 +643,10 @@ void AlbumGrid::resizeEvent(QResizeEvent *e) {
 
 void AlbumGrid::UpdateGrid() {
 
-  // Columns of 150–220px covers with 22px gaps, as many as fit (5 at the design width), or at most max_columns_.
+  // Columns of 210–260px covers with 22px gaps, as many as fit (5 at the design width), or at most max_columns_.
   // QListView keeps a few pixels at the right edge, a full-width row would wrap.
   const int width = qMax(200, viewport()->width() - 8);
-  int columns = qMax(1, (width + kGridSpacingX) / (170 + kGridSpacingX));
+  int columns = qMax(1, (width + kGridSpacingX) / (210 + kGridSpacingX));
   if (max_columns_ > 0) columns = qMin(columns, max_columns_);
   const int cell = width / columns;
   cover_size_ = qMin(260, cell - kGridSpacingX);
