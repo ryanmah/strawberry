@@ -35,6 +35,8 @@ class Application;
 
 namespace RyTunes {
 
+class ArtistInfoFetcher;
+
 // An album of the collection, grouped by album artist and album title.
 struct Album {
   QString key;
@@ -65,6 +67,8 @@ class Library : public QObject {
   explicit Library(Application *app, QObject *parent = nullptr);
 
   const QList<Album> &albums() const { return albums_; }
+  // Online info about artists, for the artist pages.
+  ArtistInfoFetcher *artist_info();
   const SongList &songs() const { return songs_; }
   const QList<Artist> &artists() const { return artists_; }
   const Album *album(const QString &key) const;
@@ -113,7 +117,8 @@ class Library : public QObject {
   QSet<QString> no_cover_;
   QHash<quint64, QString> pending_;  // Cover loader id -> album key.
   QHash<QString, QPixmap> scaled_;
-  QSet<QString> youtube_ids_;  // "key/size/round" -> pixmap.
+  QSet<QString> youtube_ids_;
+  ArtistInfoFetcher *artist_info_;  // "key/size/round" -> pixmap.
 };
 
 }  // namespace RyTunes

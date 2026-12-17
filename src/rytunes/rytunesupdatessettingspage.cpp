@@ -31,6 +31,7 @@
 #include "settings/settingsdialog.h"
 
 #include "rytunesupdatessettingspage.h"
+#include "rytunesartistinfo.h"
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -41,7 +42,8 @@ UpdatesSettingsPage::UpdatesSettingsPage(SettingsDialog *dialog, SharedPtr<Netwo
       contents_(new QWidget(this)),
       updater_(new Updater(network, this)) {
 
-  setWindowTitle(tr("Updates"));
+  // "ryTunes": the fork's own settings, updates and online artist info.
+  setWindowTitle(u"ryTunes"_s);
   setWindowIcon(IconLoader::Load(u"view-refresh"_s, true, 0, 32));
 
   QVBoxLayout *page_layout = new QVBoxLayout(this);
@@ -83,6 +85,17 @@ UpdatesSettingsPage::UpdatesSettingsPage(SettingsDialog *dialog, SharedPtr<Netwo
   buttons->addStretch();
   update_layout->addLayout(buttons);
   layout->addWidget(update_group);
+
+  QGroupBox *artist_group = new QGroupBox(tr("Artist pages"), contents_);
+  QVBoxLayout *artist_layout = new QVBoxLayout(artist_group);
+  artist_info_online_ = new QCheckBox(tr("Show artist info from MusicBrainz, ListenBrainz and Wikipedia"), artist_group);
+  artist_info_online_->setObjectName(u"artist_info_online"_s);
+  artist_layout->addWidget(artist_info_online_);
+  QLabel *artist_help = new QLabel(tr("Facts, a bio and photo, the popular songs and the whole discography. The artist's name is sent to these sites, and the answers are kept for two weeks."), artist_group);
+  artist_help->setWordWrap(true);
+  artist_help->setObjectName(u"rtHelpText"_s);
+  artist_layout->addWidget(artist_help);
+  layout->addWidget(artist_group);
   layout->addStretch();
 
   QObject::connect(check_button_, &QPushButton::clicked, this, &UpdatesSettingsPage::CheckNow);
@@ -100,6 +113,7 @@ void UpdatesSettingsPage::Load() {
   Settings s;
   s.beginGroup(Updater::kSettingsGroup);
   check_automatically_->setChecked(s.value(Updater::kCheckAutomatically, true).toBool());
+  artist_info_online_->setChecked(s.value(ArtistInfoFetcher::kEnabled, true).toBool());
   const qint64 last_check = s.value(Updater::kLastCheck, 0).toLongLong();
   s.endGroup();
   if (last_check > 0 && !updater_->busy() && release_.build == 0) {
@@ -114,6 +128,7 @@ void UpdatesSettingsPage::Save() {
   Settings s;
   s.beginGroup(Updater::kSettingsGroup);
   s.setValue(Updater::kCheckAutomatically, check_automatically_->isChecked());
+  s.setValue(ArtistInfoFetcher::kEnabled, artist_info_online_->isChecked());
   s.endGroup();
 
 }

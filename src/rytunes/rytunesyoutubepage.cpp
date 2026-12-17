@@ -32,6 +32,7 @@
 #include <QDir>
 #include <QFrame>
 #include <QStackedWidget>
+#include <QDesktopServices>
 #include <QGridLayout>
 
 #include <functional>
@@ -263,6 +264,26 @@ void YouTubeResultsView::contextMenuEvent(QContextMenuEvent *e) {
   menu->setAttribute(Qt::WA_DeleteOnClose);
   menu->addAction(tr("Play"), menu, [this, songs]() { page_->Play(songs, 0); });
   menu->addAction(tr("Download to collection"), menu, [this, songs]() { page_->Download(songs); });
+  // The album and artist pages, here or on the YouTube Music website.
+  const Song first = songs.first();
+  if (!first.album_id().isEmpty() || !first.artist_id().isEmpty()) menu->addSeparator();
+  if (!first.album_id().isEmpty()) {
+    menu->addAction(tr("Go to album “%1”").arg(QString(first.album()).replace(u'&', u"&&"_s)), menu, [this, first]() { page_->OpenAlbumOf(first); });
+  }
+  if (!first.artist_id().isEmpty()) {
+    menu->addAction(tr("Go to artist “%1”").arg(QString(first.artist().section(u", "_s, 0, 0)).replace(u'&', u"&&"_s)), menu, [this, first]() { page_->OpenArtistOf(first); });
+  }
+  menu->addSeparator();
+  const QString video_id = first.song_id();
+  menu->addAction(tr("Open on music.youtube.com"), menu, [video_id]() { QDesktopServices::openUrl(QUrl(u"https://music.youtube.com/watch?v="_s + video_id)); });
+  if (!first.album_id().isEmpty()) {
+    const QString album_id = first.album_id();
+    menu->addAction(tr("Open the album on music.youtube.com"), menu, [album_id]() { QDesktopServices::openUrl(QUrl(u"https://music.youtube.com/browse/"_s + album_id)); });
+  }
+  if (!first.artist_id().isEmpty()) {
+    const QString artist_id = first.artist_id();
+    menu->addAction(tr("Open the artist on music.youtube.com"), menu, [artist_id]() { QDesktopServices::openUrl(QUrl(u"https://music.youtube.com/channel/"_s + artist_id)); });
+  }
   menu->popup(e->globalPos());
 
 }
@@ -976,6 +997,10 @@ QWidget *YouTubePage::BuildAlbumView() {
   buttons->addWidget(play);
   buttons->addWidget(shuffle);
   buttons->addWidget(download);
+  buttons->addSpacing(8);
+  QLabel *album_link = Kit::Label(u"<a href=\"#\" style=\"color:#A6A6AD; text-decoration:none;\">%1 ↗</a>"_s.arg(tr("Open on YouTube Music")), 12, QFont::DemiBold, u"rtLink"_s, view);
+  QObject::connect(album_link, &QLabel::linkActivated, this, [this]() { if (!album_browse_id_.isEmpty()) QDesktopServices::openUrl(QUrl(u"https://music.youtube.com/browse/"_s + album_browse_id_)); });
+  buttons->addWidget(album_link);
   buttons->addStretch();
   info->addLayout(buttons);
   hero->addLayout(info, 1);
@@ -1008,6 +1033,10 @@ QWidget *YouTubePage::BuildArtistView() {
   layout->addWidget(artist_title_);
   artist_meta_ = Kit::Label(QString(), 14, QFont::Normal, u"rtSecondary"_s, view);
   layout->addWidget(artist_meta_);
+  QLabel *artist_link = Kit::Label(u"<a href=\"#\" style=\"color:#A6A6AD; text-decoration:none;\">%1 ↗</a>"_s.arg(tr("Open on YouTube Music")), 12, QFont::DemiBold, u"rtLink"_s, view);
+  QObject::connect(artist_link, &QLabel::linkActivated, this, [this]() { if (!artist_id_.isEmpty()) QDesktopServices::openUrl(QUrl(u"https://music.youtube.com/channel/"_s + artist_id_)); });
+  layout->addSpacing(6);
+  layout->addWidget(artist_link);
   layout->addSpacing(18);
 
   artist_grid_ = new QWidget;

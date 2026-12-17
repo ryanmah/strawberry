@@ -31,6 +31,7 @@
 #include "covermanager/albumcoverloaderoptions.h"
 
 #include "rytuneslibrary.h"
+#include "rytunesartistinfo.h"
 #include "rytunestheme.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -70,7 +71,7 @@ QString Album::MetaText() const {
 
 }
 
-Library::Library(Application *app, QObject *parent) : QObject(parent), app_(app) {
+Library::Library(Application *app, QObject *parent) : QObject(parent), app_(app), artist_info_(nullptr) {
 
   // Collection changes come in bursts while scanning, they're collected into one reload.
   reload_timer_.setSingleShot(true);
@@ -91,6 +92,11 @@ Library::Library(Application *app, QObject *parent) : QObject(parent), app_(app)
 }
 
 void Library::ScheduleReload() { reload_timer_.start(); }
+
+ArtistInfoFetcher *Library::artist_info() {
+  if (!artist_info_) artist_info_ = new ArtistInfoFetcher(app_->network(), this);
+  return artist_info_;
+}
 
 QString Library::AlbumKey(const Song &song) {
   return song.effective_albumartist().toLower() + u'\x1f' + song.album().toLower();

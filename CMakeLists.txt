@@ -555,6 +555,7 @@ set(SOURCES
   src/rytunes/rytunesnowplaying.cpp
   src/rytunes/rytunesupdater.cpp
   src/rytunes/rytunesbackdrop.cpp
+  src/rytunes/rytunesartistinfo.cpp
   src/rytunes/rytunesupdatessettingspage.cpp
   src/core/iconmapper.cpp
   src/core/scopedflag.cpp
@@ -984,6 +985,7 @@ set(HEADERS
   src/rytunes/rytunesnowplaying.h
   src/rytunes/rytunesupdater.h
   src/rytunes/rytunesbackdrop.h
+  src/rytunes/rytunesartistinfo.h
   src/rytunes/rytunesupdatessettingspage.h
   src/core/application.h
   src/core/player.h

@@ -411,3 +411,11 @@ QSplitter#splitter, QSplitter#splitter > QWidget { background: transparent; }
 QWidget#rtArtistList { background: rgba(11, 11, 13, 150); border-right: 1px solid rgba(255, 255, 255, 14); }
 QStackedWidget#rtPages QStackedWidget, QStackedWidget#rtPages QScrollArea, QStackedWidget#rtPages QScrollArea > QWidget > QWidget { background: transparent; }
 QFrame#rtDownloadsPanel, QFrame#rtResultCard { background: rgba(14, 14, 16, 170); }
+
+/* Artist page (online info) */
+QLabel#rtBio { color: #CFCFD4; background: transparent; }
+QLabel#rtLink { background: transparent; }
+QLabel#rtInLibrary { color: #FF6B78; background: rgba(255, 59, 78, 41); border-radius: 3px; padding: 2px 6px; }
+QFrame#rtPopularRow { background: transparent; border: none; border-bottom: 1px solid rgba(255, 255, 255, 12); border-radius: 0; }
+QFrame#rtPopularRow:hover { background: rgba(255, 255, 255, 10); border-radius: 6px; }
+QFrame#rtPopularRow QLabel { background: transparent; border: none; }

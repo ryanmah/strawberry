@@ -29,6 +29,7 @@
 #include "core/song.h"
 #include "rytunesbrowse.h"
 #include "rytunesbackdrop.h"
+#include "rytunesartistinfo.h"
 
 class QLabel;
 class QLineEdit;
@@ -157,12 +158,55 @@ class ArtistPage : public BrowsePage {
   void Refresh();
 
  private:
+  void ShowInfo();
+  void ShowPopular(const ArtistInfo::Info &info);
+  void ShowDiscography(const ArtistInfo::Info &info);
+  QWidget *PopularRow(const int number, const ArtistInfo::TopRecording &recording, const Song &owned, QWidget *parent);
+  QWidget *ReleaseCard(const ArtistInfo::ReleaseGroup &group, const QString &owned_key, QWidget *parent);
+  QPixmap ArtistPhoto(const int size) const;
+
   QString name_;
+  ArtistInfo::Info info_;
   QLabel *image_;
   QLabel *title_;
+  QLabel *facts_;
   QLabel *counts_;
+  QWidget *links_;
+  QHBoxLayout *links_layout_;
+  QPushButton *youtube_;
+  // Popular: the online top songs, or the most played songs of the collection.
+  QWidget *popular_;
+  QVBoxLayout *popular_layout_;
   TrackTable *top_tracks_;
+  // About
+  QWidget *about_;
+  QLabel *bio_;
+  QLabel *source_;
+  // Discography: online sections, or the collection's albums.
+  QWidget *discography_;
+  QVBoxLayout *discography_layout_;
+  QLabel *albums_title_;
   AlbumGrid *albums_;
+};
+
+// Cards in rows that wrap to the width, for the discography.
+class CardFlow : public QWidget {
+  Q_OBJECT
+
+ public:
+  explicit CardFlow(const int card_width, QWidget *parent = nullptr);
+  void AddCard(QWidget *card);
+  bool hasHeightForWidth() const override { return true; }
+  int heightForWidth(const int width) const override;
+  QSize sizeHint() const override;
+
+ protected:
+  void resizeEvent(QResizeEvent *e) override;
+
+ private:
+  int Layout(const int width, const bool apply) const;
+  int card_width_;
+  QList<QWidget*> cards_;
 };
 
 // The artist list next to the artist's albums (screen 05).

@@ -53,6 +53,7 @@ class UpdatesSettingsPage : public SettingsPage {
   Updater *updater_;
   Updater::Release release_;
   QCheckBox *check_automatically_;
+  QCheckBox *artist_info_online_;
   QLabel *version_;
   QLabel *status_;
   QLabel *notes_;

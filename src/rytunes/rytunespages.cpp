@@ -41,6 +41,11 @@
 #include <QDateTime>
 #include <QRandomGenerator>
 #include <QTimer>
+#include <functional>
+#include <QFrame>
+#include <QHash>
+#include <QDesktopServices>
+#include <QRegularExpression>
 #include <QCoreApplication>
 #include <QResizeEvent>
 
@@ -533,6 +538,107 @@ void AlbumPage::Refresh() {
 // ---------------------------------------------------------------------------------------------------------------------
 // ArtistPage
 
+namespace {
+
+// For matching online titles with the collection: lower case letters and digits, without "(Remastered)" and the like.
+QString MatchKey(QString text) {
+  const qsizetype bracket = text.indexOf(QRegularExpression(u"\\s[\\(\\[]"_s));
+  if (bracket > 0) text.truncate(bracket);
+  QString key;
+  for (const QChar c : text.toLower()) {
+    if (c.isLetterOrNumber()) key += c;
+  }
+  return key;
+}
+
+// Empties a layout, with the widgets of its sub-layouts.
+void ClearLayout(QLayout *layout) {
+  while (QLayoutItem *item = layout->takeAt(0)) {
+    if (QWidget *widget = item->widget()) widget->deleteLater();
+    if (QLayout *child = item->layout()) ClearLayout(child);
+    delete item;
+  }
+}
+
+QString PlaysText(const qint64 count) {
+  if (count >= 1000000) return QObject::tr("%1M plays").arg(QString::number(static_cast<double>(count) / 1000000.0, 'f', count >= 10000000 ? 0 : 1));
+  if (count >= 1000) return QObject::tr("%1K plays").arg(QString::number(static_cast<double>(count) / 1000.0, 'f', count >= 10000 ? 0 : 1));
+  return QObject::tr("%1 plays").arg(count);
+}
+
+QPixmap Round(const QPixmap &source, const int size) {
+  QPixmap pixmap(size, size);
+  pixmap.fill(Qt::transparent);
+  QPainter painter(&pixmap);
+  painter.setRenderHint(QPainter::Antialiasing);
+  painter.setRenderHint(QPainter::SmoothPixmapTransform);
+  QPainterPath path;
+  path.addEllipse(QRectF(0, 0, size, size));
+  painter.setClipPath(path);
+  // Centred square crop, photos are rarely square.
+  const QPixmap scaled = source.scaled(size, size, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+  painter.drawPixmap((size - scaled.width()) / 2, (size - scaled.height()) / 2, scaled);
+  return pixmap;
+}
+
+// A Song that carries only an image URL, to load images through the cover loader.
+Song ImageSong(const QUrl &url, const QString &seed) {
+  Song song;
+  song.set_album(seed);
+  song.set_art_automatic(url);
+  return song;
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------------------------------------------------
+// CardFlow
+
+CardFlow::CardFlow(const int card_width, QWidget *parent) : QWidget(parent), card_width_(card_width) {
+  setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+}
+
+void CardFlow::AddCard(QWidget *card) {
+  card->setParent(this);
+  card->setFixedWidth(card_width_);
+  card->show();
+  cards_ << card;
+  updateGeometry();
+}
+
+int CardFlow::Layout(const int width, const bool apply) const {
+
+  constexpr int kSpacing = 22;
+  const int columns = qMax(1, (width + kSpacing) / (card_width_ + kSpacing));
+  int y = 0;
+  int row_height = 0;
+  for (int i = 0; i < cards_.count(); ++i) {
+    const int column = i % columns;
+    if (column == 0 && i > 0) {
+      y += row_height + kSpacing;
+      row_height = 0;
+    }
+    const int height = cards_[i]->sizeHint().height();
+    if (apply) cards_[i]->setGeometry(column * (card_width_ + kSpacing), y, card_width_, height);
+    row_height = qMax(row_height, height);
+  }
+  return cards_.isEmpty() ? 0 : y + row_height;
+
+}
+
+int CardFlow::heightForWidth(const int width) const { return Layout(width, false); }
+
+QSize CardFlow::sizeHint() const { return QSize(card_width_ * 4, Layout(qMax(width(), card_width_ * 4), false)); }
+
+void CardFlow::resizeEvent(QResizeEvent *e) {
+  QWidget::resizeEvent(e);
+  const int height = Layout(width(), true);
+  if (minimumHeight() != height) setMinimumHeight(height);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// ArtistPage
+
 ArtistPage::ArtistPage(BrowseHost *host, QWidget *parent) : BrowsePage(host, parent) {
 
   QWidget *content = new QWidget;
@@ -541,6 +647,7 @@ ArtistPage::ArtistPage(BrowseHost *host, QWidget *parent) : BrowsePage(host, par
   layout->setContentsMargins(kPagePadding, 4, kPagePadding, 32);
   layout->setSpacing(0);
 
+  // Hero: photo, ARTIST, name, facts, what's in the collection, buttons and links.
   QHBoxLayout *hero = new QHBoxLayout;
   hero->setSpacing(32);
   image_ = new QLabel(content);
@@ -553,7 +660,10 @@ ArtistPage::ArtistPage(BrowseHost *host, QWidget *parent) : BrowsePage(host, par
   title_ = Kit::Label(QString(), 64, QFont::ExtraBold, u"rtHeroTitle"_s, content);
   title_->setWordWrap(true);
   info->addWidget(title_);
-  counts_ = Kit::Label(QString(), 14, QFont::Normal, u"rtSecondary"_s, content);
+  facts_ = Kit::Label(QString(), 14, QFont::Normal, u"rtSecondary"_s, content);
+  facts_->setWordWrap(true);
+  info->addWidget(facts_);
+  counts_ = Kit::Label(QString(), 13, QFont::Normal, u"rtTertiary"_s, content);
   info->addWidget(counts_);
   info->addSpacing(14);
   QHBoxLayout *buttons = new QHBoxLayout;
@@ -564,43 +674,80 @@ ArtistPage::ArtistPage(BrowseHost *host, QWidget *parent) : BrowsePage(host, par
   shuffle->setObjectName(u"rtBigPill"_s);
   QPushButton *albums_view = Kit::Pill(tr("All albums"), content);
   albums_view->setObjectName(u"rtBigPill"_s);
-  albums_view->setToolTip(tr("Show the artist's albums with their tracks"));
+  albums_view->setToolTip(tr("Show the artist's albums in your collection with their tracks"));
+  youtube_ = Kit::Pill(tr("YouTube Music"), content, u"search"_s);
+  youtube_->setObjectName(u"rtBigPill"_s);
+  youtube_->setToolTip(tr("Search the artist on YouTube Music"));
   QObject::connect(play, &QPushButton::clicked, this, [this]() { host_->PlaySongs(SongsOf(library_->AlbumsOfArtist(name_)), 0, false); });
   QObject::connect(shuffle, &QPushButton::clicked, this, [this]() { host_->PlaySongs(SongsOf(library_->AlbumsOfArtist(name_)), 0, true); });
   QObject::connect(albums_view, &QPushButton::clicked, this, [this]() { host_->ShowArtistInSplit(name_); });
+  QObject::connect(youtube_, &QPushButton::clicked, this, [this]() { host_->SearchYouTubeMusic(name_); });
   buttons->addWidget(play);
   buttons->addWidget(shuffle);
   buttons->addWidget(albums_view);
+  buttons->addWidget(youtube_);
   buttons->addStretch();
   info->addLayout(buttons);
+  links_ = new QWidget(content);
+  links_layout_ = new QHBoxLayout(links_);
+  links_layout_->setContentsMargins(0, 8, 0, 0);
+  links_layout_->setSpacing(14);
+  info->addWidget(links_);
   hero->addLayout(info, 1);
   layout->addLayout(hero);
   layout->addSpacing(30);
 
-  // Top tracks (3fr) and albums (2fr).
+  // Popular (3fr) and About (2fr).
   QHBoxLayout *columns = new QHBoxLayout;
-  columns->setSpacing(32);
+  columns->setSpacing(36);
   QVBoxLayout *left = new QVBoxLayout;
   left->setSpacing(10);
-  left->addWidget(Kit::Label(tr("Top tracks"), 18, QFont::Bold, u"rtSectionTitle"_s, content));
+  left->addWidget(Kit::Label(tr("Popular"), 18, QFont::Bold, u"rtSectionTitle"_s, content));
+  popular_ = new QWidget(content);
+  popular_layout_ = new QVBoxLayout(popular_);
+  popular_layout_->setContentsMargins(0, 0, 0, 0);
+  popular_layout_->setSpacing(0);
+  left->addWidget(popular_);
   top_tracks_ = new TrackTable(host_, {TrackTableModel::Column::Number, TrackTableModel::Column::Title, TrackTableModel::Column::Album, TrackTableModel::Column::Time}, content);
   top_tracks_->track_model()->SetNumberByPosition(true);
   top_tracks_->track_model()->SetShowThumbnails(true);
+  top_tracks_->header()->hide();
   top_tracks_->SetFitToContents(true);
   QObject::connect(top_tracks_, &TrackTable::SongActivated, this, [this](const int row) { host_->PlaySongs(top_tracks_->track_model()->songs(), row, false); });
   left->addWidget(top_tracks_);
   left->addStretch();
-  QVBoxLayout *right = new QVBoxLayout;
+  about_ = new QWidget(content);
+  QVBoxLayout *right = new QVBoxLayout(about_);
+  right->setContentsMargins(0, 0, 0, 0);
   right->setSpacing(10);
-  right->addWidget(Kit::Label(tr("Albums"), 18, QFont::Bold, u"rtSectionTitle"_s, content));
-  albums_ = new AlbumGrid(host_, content);
-  albums_->SetMaxColumns(2);
-  albums_->SetFitToContents(true);
-  right->addWidget(albums_);
+  right->addWidget(Kit::Label(tr("About"), 18, QFont::Bold, u"rtSectionTitle"_s, about_));
+  bio_ = Kit::Label(QString(), 14, QFont::Normal, u"rtBio"_s, about_);
+  bio_->setWordWrap(true);
+  bio_->setTextFormat(Qt::RichText);
+  bio_->setOpenExternalLinks(true);
+  bio_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+  right->addWidget(bio_);
+  source_ = Kit::Label(QString(), 11, QFont::Normal, u"rtTertiary"_s, about_);
+  source_->setWordWrap(true);
+  right->addWidget(source_);
   right->addStretch();
   columns->addLayout(left, 3);
-  columns->addLayout(right, 2);
+  columns->addWidget(about_, 2);
   layout->addLayout(columns);
+  layout->addSpacing(34);
+
+  // Discography
+  discography_ = new QWidget(content);
+  discography_layout_ = new QVBoxLayout(discography_);
+  discography_layout_->setContentsMargins(0, 0, 0, 0);
+  discography_layout_->setSpacing(12);
+  layout->addWidget(discography_);
+  albums_title_ = Kit::Label(tr("Albums in your collection"), 18, QFont::Bold, u"rtSectionTitle"_s, content);
+  layout->addWidget(albums_title_);
+  layout->addSpacing(10);
+  albums_ = new AlbumGrid(host_, content);
+  albums_->SetFitToContents(true);
+  layout->addWidget(albums_);
   layout->addStretch();
 
   QVBoxLayout *page_layout = new QVBoxLayout(this);
@@ -608,50 +755,321 @@ ArtistPage::ArtistPage(BrowseHost *host, QWidget *parent) : BrowsePage(host, par
   page_layout->addWidget(ScrollPage(content, this));
 
   QObject::connect(library_, &Library::Changed, this, &ArtistPage::Refresh);
-  QObject::connect(library_, &Library::CoverLoaded, this, [this]() {
-    image_->setPixmap(library_->ArtistImage(name_, 200));
-    Q_EMIT BackdropColorsChanged();
+  QObject::connect(library_, &Library::CoverLoaded, this, [this](const QString &key) {
+    if (info_.image.isEmpty() || key == Library::SongCoverKey(ImageSong(info_.image, name_)) || !key.startsWith(u"song:"_s)) {
+      image_->setPixmap(ArtistPhoto(200));
+      Q_EMIT BackdropColorsChanged();
+    }
+  });
+  ArtistInfoFetcher *fetcher = library_->artist_info();
+  QObject::connect(fetcher, &ArtistInfoFetcher::Fetched, this, [this](const QString &name) { if (ArtistInfoFetcher::Key(name) == ArtistInfoFetcher::Key(name_)) ShowInfo(); });
+  QObject::connect(fetcher, &ArtistInfoFetcher::FetchFailed, this, [this](const QString &name, const QString &error) {
+    if (ArtistInfoFetcher::Key(name) != ArtistInfoFetcher::Key(name_)) return;
+    source_->setText(tr("Couldn't get the artist info: %1").arg(error));
   });
 
 }
 
+QPixmap ArtistPage::ArtistPhoto(const int size) const {
+  // The Wikipedia photo, or the newest album's cover until it's loaded and when there's none.
+  if (!info_.image.isEmpty()) {
+    const QImage photo = library_->SongCoverImage(ImageSong(info_.image, name_));
+    if (!photo.isNull()) return Round(QPixmap::fromImage(photo), size);
+  }
+  return library_->ArtistImage(name_, size);
+}
+
 GradientColors ArtistPage::BackdropColors() const {
-  // The colours of the artist's newest album.
+  // The colours of the artist's photo, or of the newest album.
+  if (!info_.image.isEmpty()) {
+    const QImage photo = library_->SongCoverImage(ImageSong(info_.image, name_));
+    if (!photo.isNull()) return Backdrop::ColorsFromImage(photo);
+  }
   const QList<const Album*> albums = library_->AlbumsOfArtist(name_);
   return albums.isEmpty() ? Backdrop::WarmColors() : Backdrop::ColorsFromImage(library_->CoverImage(albums.last()->key));
 }
 
 void ArtistPage::SetArtist(const QString &name) {
+
   name_ = name;
   Refresh();
+  // The MusicBrainz ID from the tags saves a search.
+  QString mbid;
+  for (const Album *album : library_->AlbumsOfArtist(name_)) {
+    for (const Song &song : album->songs) {
+      if (!song.musicbrainz_album_artist_id().isEmpty()) mbid = song.musicbrainz_album_artist_id().section(u'/', 0, 0);
+      else if (!song.musicbrainz_artist_id().isEmpty() && song.artist().compare(name_, Qt::CaseInsensitive) == 0) mbid = song.musicbrainz_artist_id().section(u'/', 0, 0);
+      if (!mbid.isEmpty()) break;
+    }
+    if (!mbid.isEmpty()) break;
+  }
+  library_->artist_info()->Fetch(name_, mbid);
+  ShowInfo();
   Q_EMIT BackdropColorsChanged();
+
 }
 
 void ArtistPage::Refresh() {
 
   const Artist *artist = library_->artist(name_);
-  if (!artist) {
-    title_->setText(name_);
-    counts_->setText(tr("Not in your collection"));
-    top_tracks_->SetSongs(SongList());
-    albums_->SetAlbums(QStringList());
+  if (artist) name_ = artist->name;
+  title_->setText(name_);
+  title_->setFont(Theme::Font(name_.length() > 20 ? 44 : 64, QFont::ExtraBold));
+  counts_->setText(artist ? tr("%1 in your collection").arg(Kit::CountText(static_cast<int>(artist->album_keys.count()), artist->track_count, -1)) : tr("Not in your collection"));
+  youtube_->setVisible(host_->HasYouTubeMusic());
+  ShowInfo();
+
+}
+
+void ArtistPage::ShowInfo() {
+
+  info_ = library_->artist_info()->Cached(name_);
+  const bool online = info_.valid;
+  image_->setPixmap(ArtistPhoto(200));
+  facts_->setText(online ? info_.FactsText() : QString());
+  facts_->setVisible(online && !facts_->text().isEmpty());
+
+  // Links: Wikipedia, the official site, MusicBrainz.
+  ClearLayout(links_layout_);
+  const QList<QPair<QString, QUrl>> links{{tr("Wikipedia"), info_.wikipedia}, {tr("Official site"), info_.homepage}, {u"MusicBrainz"_s, info_.MusicBrainzUrl()}};
+  for (const QPair<QString, QUrl> &link : links) {
+    if (!online || link.second.isEmpty()) continue;
+    QLabel *label = Kit::Label(u"<a href=\"%1\" style=\"color:#A6A6AD; text-decoration:none;\">%2 ↗</a>"_s.arg(link.second.toString(QUrl::FullyEncoded), link.first.toHtmlEscaped()), 12, QFont::DemiBold, u"rtLink"_s, links_);
+    label->setTextFormat(Qt::RichText);
+    label->setOpenExternalLinks(true);
+    links_layout_->addWidget(label);
+  }
+  links_layout_->addStretch();
+
+  // About
+  const bool enabled = ArtistInfoFetcher::IsEnabled();
+  if (!info_.bio.isEmpty()) {
+    QString bio = info_.bio;
+    if (bio.length() > 900) bio = bio.left(bio.lastIndexOf(u' ', 900)) + u"…"_s;
+    bio_->setText(bio.toHtmlEscaped() + (info_.wikipedia.isEmpty() ? QString() : u"<br><br><a href=\"%1\" style=\"color:#FF6B78; text-decoration:none;\">%2</a>"_s.arg(info_.wikipedia.toString(QUrl::FullyEncoded), tr("Read more on Wikipedia"))));
+  }
+  else if (online && !info_.disambiguation.isEmpty()) {
+    bio_->setText(info_.disambiguation.toHtmlEscaped());
+  }
+  else {
+    bio_->setText(QString());
+  }
+  bio_->setVisible(!bio_->text().isEmpty());
+  if (!enabled) source_->setText(tr("Online artist info is off in Settings → ryTunes."));
+  else if (library_->artist_info()->IsFetching(name_)) source_->setText(tr("Getting artist info…"));
+  else if (online) source_->setText(tr("From MusicBrainz, ListenBrainz and Wikipedia."));
+  else if (info_.fetched > 0) source_->setText(tr("MusicBrainz doesn't know this artist."));
+  about_->setVisible(true);
+
+  ShowPopular(info_);
+  ShowDiscography(info_);
+
+}
+
+void ArtistPage::ShowPopular(const ArtistInfo::Info &info) {
+
+  ClearLayout(popular_layout_);
+
+  // The collection's songs by title, to play the ones you have.
+  QHash<QString, Song> owned;
+  const SongList songs = SongsOf(library_->AlbumsOfArtist(name_));
+  for (const Song &song : songs) {
+    const QString key = MatchKey(song.title());
+    if (!owned.contains(key) || song.playcount() > owned[key].playcount()) owned.insert(key, song);
+  }
+
+  if (!info.top_recordings.isEmpty()) {
+    top_tracks_->hide();
+    popular_->show();
+    for (int i = 0; i < qMin(10, static_cast<int>(info.top_recordings.count())); ++i) {
+      const ArtistInfo::TopRecording &recording = info.top_recordings[i];
+      popular_layout_->addWidget(PopularRow(i + 1, recording, owned.value(MatchKey(recording.title)), popular_));
+    }
     return;
   }
-  name_ = artist->name;
-  image_->setPixmap(library_->ArtistImage(name_, 200));
-  title_->setText(artist->name);
-  title_->setFont(Theme::Font(artist->name.length() > 20 ? 44 : 64, QFont::ExtraBold));
-  counts_->setText(tr("%1 in your collection").arg(Kit::CountText(static_cast<int>(artist->album_keys.count()), artist->track_count, -1)));
 
-  // The 5 most played, or the first 5 when nothing has been played.
-  SongList songs = SongsOf(library_->AlbumsOfArtist(name_));
+  // Offline: the 5 most played songs of the collection, or the first 5 when nothing has been played.
+  popular_->hide();
+  top_tracks_->show();
+  SongList sorted = songs;
   bool played = false;
-  for (const Song &song : std::as_const(songs)) played = played || song.playcount() > 0;
-  if (played) std::stable_sort(songs.begin(), songs.end(), [](const Song &a, const Song &b) { return a.playcount() > b.playcount(); });
-  top_tracks_->SetSongs(songs.mid(0, 5));
-  QStringList keys = artist->album_keys;
-  std::reverse(keys.begin(), keys.end());  // Newest first.
-  albums_->SetAlbums(keys);
+  for (const Song &song : std::as_const(sorted)) played = played || song.playcount() > 0;
+  if (played) std::stable_sort(sorted.begin(), sorted.end(), [](const Song &a, const Song &b) { return a.playcount() > b.playcount(); });
+  top_tracks_->SetSongs(sorted.mid(0, 5));
+
+}
+
+QWidget *ArtistPage::PopularRow(const int number, const ArtistInfo::TopRecording &recording, const Song &owned, QWidget *parent) {
+
+  // #, cover, title and album · plays, time, and Play (in the collection) or Find (on YouTube Music).
+  QFrame *row = new QFrame(parent);
+  row->setObjectName(u"rtPopularRow"_s);
+  row->setFixedHeight(48);
+  QHBoxLayout *layout = new QHBoxLayout(row);
+  layout->setContentsMargins(10, 0, 8, 0);
+  layout->setSpacing(12);
+  QLabel *index = Kit::Label(QString::number(number), 12, QFont::Normal, u"rtTertiary"_s, row);
+  index->setFixedWidth(18);
+  layout->addWidget(index);
+  QLabel *cover = new QLabel(row);
+  cover->setFixedSize(32, 32);
+  const bool is_owned = owned.is_valid();
+  auto set_cover = [this, cover, recording, owned, is_owned]() {
+    if (is_owned) cover->setPixmap(library_->Cover(Library::AlbumKey(owned), 64).scaled(32, 32, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    else if (!recording.CoverUrl().isEmpty()) cover->setPixmap(library_->SongCover(ImageSong(recording.CoverUrl(), recording.release_name), 64).scaled(32, 32, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    else cover->setPixmap(Library::Placeholder(recording.title, 32));
+  };
+  set_cover();
+  QObject::connect(library_, &Library::CoverLoaded, cover, set_cover);
+  layout->addWidget(cover);
+  QVBoxLayout *text = new QVBoxLayout;
+  text->setSpacing(1);
+  QLabel *title = Kit::Label(recording.title, 13, QFont::DemiBold, u"rtSectionTitle"_s, row);
+  title->setMinimumWidth(40);
+  text->addWidget(title);
+  QStringList meta;
+  if (!recording.release_name.isEmpty()) meta << recording.release_name;
+  if (recording.listen_count > 0) meta << PlaysText(recording.listen_count);
+  QLabel *meta_label = Kit::Label(meta.join(u" · "_s), 11, QFont::Normal, u"rtSecondary"_s, row);
+  meta_label->setMinimumWidth(40);
+  text->addWidget(meta_label);
+  layout->addLayout(text, 1);
+  const qint64 length_ms = is_owned ? owned.length_nanosec() / 1000000 : recording.length_ms;
+  if (length_ms > 0) layout->addWidget(Kit::Label(Utilities::PrettyTimeNanosec(length_ms * 1000000), 12, QFont::Normal, u"rtSecondary"_s, row));
+
+  if (is_owned) {
+    QPushButton *play = Kit::Pill(tr("Play"), row, u"play"_s);
+    play->setToolTip(tr("In your collection"));
+    QObject::connect(play, &QPushButton::clicked, this, [this, owned]() {
+      // The album from this song on.
+      if (const Album *album = library_->album(Library::AlbumKey(owned))) {
+        for (int i = 0; i < album->songs.count(); ++i) {
+          if (album->songs[i].url() == owned.url()) {
+            host_->PlaySongs(album->songs, i, false);
+            return;
+          }
+        }
+      }
+      host_->PlaySongs(SongList() << owned, 0, false);
+    });
+    layout->addWidget(play);
+  }
+  else if (host_->HasYouTubeMusic()) {
+    QPushButton *find = Kit::Pill(tr("Find"), row, u"search"_s);
+    find->setToolTip(tr("Not in your collection, search it on YouTube Music"));
+    const QString query = name_ + u' ' + recording.title;
+    QObject::connect(find, &QPushButton::clicked, this, [this, query]() { host_->SearchYouTubeMusic(query); });
+    layout->addWidget(find);
+  }
+  return row;
+
+}
+
+void ArtistPage::ShowDiscography(const ArtistInfo::Info &info) {
+
+  ClearLayout(discography_layout_);
+
+  const QList<const Album*> collection_albums = library_->AlbumsOfArtist(name_);
+  if (info.release_groups.isEmpty()) {
+    // Offline: the collection's albums, newest first.
+    discography_->hide();
+    albums_title_->show();
+    albums_->show();
+    QStringList keys;
+    for (const Album *album : collection_albums) keys.prepend(album->key);
+    albums_->SetAlbums(keys);
+    return;
+  }
+  albums_->hide();
+  albums_title_->hide();
+  discography_->show();
+
+  QHash<QString, QString> owned;  // Title match key -> album key.
+  for (const Album *album : collection_albums) owned.insert(MatchKey(album->title), album->key);
+
+  // Albums, EPs, Singles, then live albums and compilations.
+  const QList<QPair<QString, std::function<bool(const ArtistInfo::ReleaseGroup&)>>> sections{
+    {tr("Albums"), [](const ArtistInfo::ReleaseGroup &g) { return g.type == "Album"_L1 && g.secondary_types.isEmpty(); }},
+    {tr("EPs"), [](const ArtistInfo::ReleaseGroup &g) { return g.type == "EP"_L1 && g.secondary_types.isEmpty(); }},
+    {tr("Singles"), [](const ArtistInfo::ReleaseGroup &g) { return g.type == "Single"_L1 && g.secondary_types.isEmpty(); }},
+    {tr("Live, compilations and more"), [](const ArtistInfo::ReleaseGroup &g) { return !g.secondary_types.isEmpty(); }},
+  };
+  for (const auto &section : sections) {
+    QList<ArtistInfo::ReleaseGroup> groups;
+    for (const ArtistInfo::ReleaseGroup &group : info.release_groups) {
+      if (section.second(group)) groups << group;
+    }
+    if (groups.isEmpty()) continue;
+    QHBoxLayout *header = new QHBoxLayout;
+    header->addWidget(Kit::Label(section.first, 18, QFont::Bold, u"rtSectionTitle"_s, discography_));
+    header->addWidget(Kit::Label(QString::number(groups.count()), 13, QFont::Normal, u"rtTertiary"_s, discography_), 0, Qt::AlignBottom);
+    header->addStretch();
+    discography_layout_->addLayout(header);
+    CardFlow *flow = new CardFlow(170, discography_);
+    for (const ArtistInfo::ReleaseGroup &group : std::as_const(groups)) flow->AddCard(ReleaseCard(group, owned.value(MatchKey(group.title)), flow));
+    discography_layout_->addWidget(flow);
+    discography_layout_->addSpacing(18);
+  }
+
+}
+
+QWidget *ArtistPage::ReleaseCard(const ArtistInfo::ReleaseGroup &group, const QString &owned_key, QWidget *parent) {
+
+  // Cover, title, "2007 · Album", and "In library" for the albums you have.
+  constexpr int kSize = 170;
+  QWidget *card = new QWidget(parent);
+  QVBoxLayout *layout = new QVBoxLayout(card);
+  layout->setContentsMargins(0, 0, 0, 0);
+  layout->setSpacing(3);
+  QPushButton *cover = new QPushButton(card);
+  cover->setObjectName(u"rtInvisibleButton"_s);
+  cover->setFixedSize(kSize, kSize);
+  cover->setIconSize(QSize(kSize, kSize));
+  cover->setCursor(Qt::PointingHandCursor);
+  const Song cover_song = ImageSong(group.CoverUrl(250), group.title);
+  auto set_cover = [this, cover, cover_song, owned_key]() {
+    const QPixmap pixmap = owned_key.isEmpty() ? library_->SongCover(cover_song, kSize * 2) : library_->Cover(owned_key, kSize * 2);
+    QPixmap rounded(kSize, kSize);
+    rounded.fill(Qt::transparent);
+    QPainter painter(&rounded);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    QPainterPath path;
+    path.addRoundedRect(QRectF(0, 0, kSize, kSize), 4, 4);
+    painter.setClipPath(path);
+    painter.drawPixmap(QRect(0, 0, kSize, kSize), pixmap);
+    painter.end();
+    cover->setIcon(QIcon(rounded));
+  };
+  set_cover();
+  QObject::connect(library_, &Library::CoverLoaded, cover, set_cover);
+  layout->addWidget(cover);
+  layout->addSpacing(6);
+  QLabel *title = Kit::Label(QString(), 14, QFont::DemiBold, u"rtSectionTitle"_s, card);
+  title->setText(QFontMetrics(title->font()).elidedText(group.title, Qt::ElideRight, kSize));
+  title->setToolTip(group.title);
+  layout->addWidget(title);
+  QStringList meta;
+  if (group.year() > 0) meta << QString::number(group.year());
+  meta << (group.secondary_types.isEmpty() ? group.type : group.secondary_types.join(u", "_s));
+  layout->addWidget(Kit::Label(meta.join(u" · "_s), 12, QFont::Normal, u"rtTertiary"_s, card));
+  if (!owned_key.isEmpty()) {
+    QLabel *badge = Kit::Label(tr("In library"), 10, QFont::Bold, u"rtInLibrary"_s, card);
+    layout->addWidget(badge, 0, Qt::AlignLeft);
+    cover->setToolTip(tr("Open the album"));
+    QObject::connect(cover, &QPushButton::clicked, this, [this, owned_key]() { host_->ShowAlbum(owned_key); });
+  }
+  else if (host_->HasYouTubeMusic()) {
+    cover->setToolTip(tr("Search it on YouTube Music"));
+    const QString query = name_ + u' ' + group.title;
+    QObject::connect(cover, &QPushButton::clicked, this, [this, query]() { host_->SearchYouTubeMusic(query); });
+  }
+  else {
+    cover->setToolTip(tr("Open it on MusicBrainz"));
+    const QUrl url(u"https://musicbrainz.org/release-group/"_s + group.mbid);
+    QObject::connect(cover, &QPushButton::clicked, this, [url]() { QDesktopServices::openUrl(url); });
+  }
+  return card;
 
 }
 
